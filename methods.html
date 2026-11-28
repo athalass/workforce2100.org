@@ -33,6 +33,16 @@
 .m-ex tr.t td{font-weight:700;border-bottom:0}
 .m-where{font-size:15px;color:var(--ink-2);background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px 16px;margin:18px 0 0}
 .m-src{font-size:14px;color:var(--ink-3)}
+.m-tech{margin:28px 0 18px;border:1px solid var(--line-2);border-radius:12px;background:#fff;padding:0 18px}
+.m-tech summary{cursor:pointer;font-weight:700;font-size:16px;padding:14px 0}
+.m-tech[open] summary{border-bottom:1px solid var(--line);margin-bottom:8px}
+.m-tech h3{font-family:var(--sans);font-size:16px;margin:22px 0 6px}
+.m-tech p,.m-tech li{font-size:15px;line-height:1.6}
+.m-tscroll{overflow-x:auto;margin:10px 0 18px}
+.m-tech .m-src{font-family:var(--sans);font-weight:400}
+.m-tech table{border-collapse:collapse;font-size:14px;width:100%}
+.m-tech th,.m-tech td{text-align:left;padding:7px 10px 7px 0;border-bottom:1px solid var(--line);vertical-align:top}
+.m-tech th{font-size:13px;color:var(--ink-3)}
 @media (max-width:760px){.m-chain{grid-template-columns:repeat(2,minmax(0,1fr))}.m-step h2{font-size:25px}}
 </style>
 </head>
@@ -155,6 +165,50 @@
 <p>States and counties use the same occupation rates, with the cost test rerun at each state's own wages, applied to each place's own mix of jobs (OEWS May 2025 for states, QCEW and ACS for counties). Where people live comes from LODES commuting data. Differences between places come from what kind of work they do; local population and industry trends are not modeled. College programs are linked to the occupations their graduates enter (Census ACS for bachelor's and graduate degrees, the CIP–SOC crosswalk for certificates and associate degrees).</p>
 <h2 style="margin-top:28px">What is not included yet</h2>
 <p>Robots and other physical automation, and agentic AI that carries out multi-step work on its own beyond what AI does today. Normal job turnover inside growing occupations. These are model estimates, not forecasts of layoffs; the ranges above show how much they can move.</p>
+<details class="m-tech" id="technical"><summary>Technical details for replication</summary>
+<p>The full specification of the independent model behind every number on this site. The scripts named in each part are in the v2.1 package on <a href="https://osf.io/ae95y/">OSF</a>.</p>
+<h3>1. Cost test, per task <span class="m-src">(occ_model.py; error-cost scale from tepper.py)</span></h3>
+<ul>
+<li><b>Tasks and weights.</b> O*NET 31.0 task statements. O*NET gives no hours per task, so each task gets equal base time, weighted 2 for core tasks and 1 for supplemental ones.</li>
+<li><b>Exposure.</b> Eloundou et al. (2024) GPT-4 labels: E1 = 1, E2 = 0.75 (base case), E0 = 0.</li>
+<li><b>AI success (p) and checking time (v).</b> Anthropic Economic Index (January 2026), per task, where at least 30 conversations were classified. Otherwise the occupation's median when at least 3 of its tasks are observed, else the median of its SOC major group. v is capped between 0 and 1.</li>
+<li><b>2035 AI.</b> Half of today's failure rate: p<sub>35</sub> = 1 − 0.5 × (1 − p).</li>
+<li><b>Wages.</b> The person doing the work earns the occupation's 25th-percentile OEWS May 2025 wage (w<sub>d</sub>); the reviewer earns the 75th percentile (w<sub>v</sub>).</li>
+<li><b>Cost of a missed mistake.</b> L = 5 × w<sub>d</sub> × k, where k is the occupation's O*NET rating for importance of being exact or accurate divided by the employment-weighted average rating across all occupations. Bookkeeping clerks: k = 1.166, so L = 5 × $20.92 × 1.166 ≈ $122.</li>
+<li><b>Cost per exposed hour.</b> cost = c + w<sub>v</sub>·v + (1 − p<sub>35</sub>)·[d·w<sub>d</sub> + (1 − d)·L], with c = $2 for AI per hour and d = 0.9, the share of AI mistakes that are caught. AI pays when cost &lt; w<sub>d</sub>.</li>
+<li><b>Hours kept by people per exposed hour</b> = v + (1 − p<sub>35</sub>)·d; hours freed = 1 − kept.</li>
+</ul>
+<h3>2. Occupation level <span class="m-src">(occ_model.py)</span></h3>
+<ul>
+<li>Freed share = Σ (weight × exposure × pays × freed) ÷ Σ weight, over all of the occupation's tasks.</li>
+<li>Occupations with no task rows (OEWS aggregate codes): their Eloundou exposure score × the major group's employment-weighted ratio of freed hours to exposure.</li>
+</ul>
+<h3>3. By 2035 <span class="m-src">(occ_model.py, own_diffusion.py)</span></h3>
+<ul>
+<li>Work AI takes over: r = D × brake × freed share × (1 − J).</li>
+<li><b>Adoption (D).</b> Share of firms using AI from Census BTOS question 7, November 2025 to October 2026 (25 waves), each size class weighted by its share of employment (SUSB 2022). Fitted as a logistic curve with ceiling K = 0.95 (OLS on logit(E/K) against time). A firm that starts using AI reaches full use over a linear 8-year ramp (Brynjolfsson, Rock and Syverson, 2021); firms already using AI at the first wave are assumed to have started over the 3 years before. Integrated to the end of 2035, D ≈ 0.85.</li>
+<li><b>Governance brake.</b> High consequence: exactness rating at or above the employment-weighted median. High complexity: O*NET Job Zone 4 or 5. Brakes: AI runs (low, low) 1.00; AI recommends (low consequence, high complexity) 0.85; AI assists (high consequence, low complexity) 0.75; person in charge (high, high) 0.60.</li>
+<li><b>Rebound (J)</b> by SOC major group, set before seeing results: 0.50 for 21, 25, 29, 31, 39 (services with unmet demand); 0.30 for 11, 13, 15, 17, 19, 23, 27, 33, 47, 49; 0.10 for 35, 37, 41, 43, 45, 51, 53 (routine and intermediate work). J is capped at 0.95.</li>
+</ul>
+<h3>4. Net change <span class="m-src">(own_anchor.py, reemploy_io.py)</span></h3>
+<ul>
+<li><b>Growth without AI.</b> BLS Employment Projections 2025–35, Table 1.2. The 44 occupations BLS lowered because of AI (Table 1.12 factor text names AI and says the employment share decreases) take the combined growth of the other occupations in their SOC minor group, else the next broader group, then the major group. Child care, preschool and K-12 occupations follow the Weldon Cooper Center population projections (vintage 2026) for the ages they serve.</li>
+<li><b>New jobs.</b> Total 2035 employment equals the BLS total: new jobs = BLS net growth + AI reduction − baseline growth. They are spread across occupations by an input-output step: BLS projected growth in real final demand 2025–35 for consumer spending, private fixed investment and government (positive changes only), × the BLS 2025 domestic employment requirements table, × each industry's 2035 staffing pattern. Each occupation's share is multiplied by (1 − its own AI reduction share); population-linked occupations get no share.</li>
+<li><b>Net change</b> = growth without AI + new jobs − AI reduction. Outlook bands: Eliminated (more than 50% decline), Substantially reduced (20–50%), Moderate decline (5–20%), Stable (±5%), Growing (more than 5%).</li>
+<li><b>Slow-recovery case:</b> only 75% of the work AI removes is replaced by new demand.</li>
+</ul>
+<h3>5. Ranges <span class="m-src">(scenarios.py)</span></h3>
+<p>Not a Monte Carlo simulation: a full grid of 81 scenarios (3 × 3 × 3 × 3). The base case is marked. The range shown is the 10th to 90th percentile of each occupation's net change across the grid.</p>
+<div class="m-tscroll"><table>
+<tr><th>Lever</th><th>Slow / low</th><th>Middle</th><th>Fast / high</th></tr>
+<tr><td>AI path: failure-rate multiplier, E2 weight, AI cost per hour</td><td>0.75, 0.50, $5</td><td>0.50, 0.75, $2 (base)</td><td>0.25, 1.00, $1</td></tr>
+<tr><td>Review skill: multiplier on checking time and missed errors</td><td>1.0 (base, today's skill)</td><td>0.75</td><td>0.50</td></tr>
+<tr><td>Rebound: multiplier on J</td><td>0.5</td><td>1.0 (base)</td><td>1.5</td></tr>
+<tr><td>Adoption speed</td><td>K 0.85, speed × 0.75, 12-year ramp</td><td>K 0.95, × 1, 8 years (base)</td><td>K 1.0, × 1.25, 5 years</td></tr>
+</table></div>
+<h3>6. States and counties</h3>
+<p>The same rates apply everywhere, except that the cost test is rerun with each state's own 25th- and 75th-percentile wages.</p>
+</details>
 <p class="m-src">Sources and versions: <a href="work-2035.html#sources">full list</a>. Papers: <a href="research.html#moving">Where Work Is Moving</a> · <a href="research.html#judgment">The Price of Judgment</a>. Workbooks and code on <a href="https://osf.io/ae95y/">OSF</a>.</p>
 </div>
 </div></section>

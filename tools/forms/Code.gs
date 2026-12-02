@@ -1,10 +1,17 @@
 /**
- * workforce2100.org: study interest list and correction requests.
+ * workforce2100.org: study interest list, correction requests, contact messages and newsletter sign-ups.
  *
- * One script, three separate Google Sheets:
+ * One script, four separate Google Sheets:
  *   1. "Work 2035 Tracking Study: interest list" (private; used only for the study)
  *   2. "College profiles: correction requests"     (working list behind the public corrections log)
  *   3. "workforce2100.org: contact messages"       (messages from the contact form; each one is also emailed to you)
+ *   4. "workforce2100.org: newsletter"             (sign-ups from the footer box and the contact form checkbox;
+ *                                                    no email to you; a repeat sign-up does not add a second row)
+ *
+ * ADDING THE NEWSLETTER TO AN EXISTING DEPLOYMENT (Dec 2026)
+ *   Paste this whole file over the old code, Save, choose "setup" in the function menu and click Run (it creates
+ *   only the new newsletter Sheet; the other three are kept), then Deploy > Manage deployments > Edit (pencil)
+ *   > Version: New version > Deploy. The web app URL stays the same.
  *
  * SETUP (once, about 5 minutes)
  *   1. Go to https://script.google.com while signed in as athalass@gmail.com and click "New project".
@@ -43,6 +50,11 @@ var SHEETS = {
     columns: ['received_at', 'ref', 'institution', 'state', 'section', 'what_looks_wrong',
               'what_it_should_be_and_source', 'reply_email', 'ok_to_list_in_public_log', 'page',
               'status', 'reply_sent_on', 'fixed_in', 'public_log_text']
+  },
+  newsletter: {
+    title: 'workforce2100.org: newsletter',
+    tab: 'subscribers',
+    columns: ['received_at', 'email', 'name', 'signed_up_from', 'page', 'status', 'notes_internal']
   }
 };
 
@@ -78,6 +90,7 @@ function doPost(e) {
       if (p.form === 'interest') return json_(saveInterest_(p));
       if (p.form === 'correction') return json_(saveCorrection_(p));
       if (p.form === 'contact') return json_(saveContact_(p));
+      if (p.form === 'newsletter') return json_(saveNewsletter_(p));
       throw new Error('unknown form');
     } finally { lock.releaseLock(); }
   } catch (err) {
@@ -103,6 +116,7 @@ function saveContact_(p) {
   if (!name || !msg || !validEmail_(email)) throw new Error('missing name, email or message');
   var org = clean_(p.org, 200), topic = pick_(p.topic, TOPICS);
   sheet_('contact').appendRow([new Date(), name, email, org, topic, msg, clean_(p.page, 300), 'new', '']);
+  if (p.newsletter === 'yes') addSubscriber_(email, name, 'contact form', p.page);
   var cache = CacheService.getScriptCache(), n = Number(cache.get('contact_mails') || 0);
   if (NOTIFY && n < MAX_CONTACT_EMAILS_PER_HOUR) {
     cache.put('contact_mails', String(n + 1), 3600);
@@ -119,6 +133,25 @@ function saveContact_(p) {
     } catch (e) {}
   }
   return { ok: true };
+}
+
+function saveNewsletter_(p) {
+  var email = clean_(p.email, 160);
+  if (!validEmail_(email)) throw new Error('bad email');
+  addSubscriber_(email, clean_(p.name, 120), 'footer', p.page);
+  return { ok: true };
+}
+
+/** Adds one subscriber; an address already on the list (any status) is not added again. */
+function addSubscriber_(email, name, from, page) {
+  var sh = sheet_('newsletter'), key = String(email).replace(/^'/, '').toLowerCase(), n = sh.getLastRow();
+  if (n > 1) {
+    var have = sh.getRange(2, 2, n - 1, 1).getValues();
+    for (var i = 0; i < have.length; i++) {
+      if (String(have[i][0]).replace(/^'/, '').toLowerCase() === key) return;
+    }
+  }
+  sh.appendRow([new Date(), email, name || '', from, clean_(page, 300), 'subscribed', '']);
 }
 
 function saveCorrection_(p) {

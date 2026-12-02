@@ -1,10 +1,12 @@
-/* workforce2100.org forms: contact form, Tracking Study interest list and profile correction requests.
+/* workforce2100.org forms: contact form, newsletter sign-up (footer of every page), Tracking Study interest list
+   and profile correction requests.
    All post to one Google Apps Script web app. Until FORMS_URL is set, the forms stay hidden
    and the pages fall back to email links. */
 (function () {
   var FORMS_URL = 'https://script.google.com/macros/s/AKfycbzP8vs7tUEhD-rvPac8ffLboZB62KmFjSqAMJGALViiIkRTs82ciLsXjvd22f2w-FYr5A/exec';
   var EMAIL = 'athalass@gmail.com';
   var CONTACT_ON = true;    // set to true once the Apps Script with the contact form is deployed
+  var NEWSLETTER_ON = false; // set to true once the Apps Script with the newsletter list is deployed
   var t0 = Date.now();
   var TOPICS = ['A question about the research', 'Using the data or instruments', 'Collaboration',
     'Media request', 'Speaking invitation', 'A custom analysis for my institution', 'Other'];
@@ -46,9 +48,10 @@
       '<label>Organization (optional)<input name="org" autocomplete="organization"></label>' +
       '<label>Topic<select name="topic">' + opts(TOPICS, 'Choose one') + '</select></label>' +
       '<label class="full">Message<textarea name="message" rows="5" required></textarea></label>' +
+      (NEWSLETTER_ON ? '<label class="full wf-check"><input type="checkbox" name="newsletter"> <span>Also send me the Workforce 2100 newsletter: occasional emails when new data or research is published. I can unsubscribe at any time.</span></label>' : '') +
       '</div>' + TRAP +
       '<p class="wf-actions"><button type="submit" class="btn btn-primary">Send message</button> <span class="wf-note" role="status" aria-live="polite"></span></p>' +
-      '<p class="wf-small">Your message goes to Dr. Thalassinidis by email, and a copy is kept to reply to you. It is not added to any mailing list. See the <a href="privacy.html">Privacy notice</a>.</p>' +
+      '<p class="wf-small">Your message goes to Dr. Thalassinidis by email, and a copy is kept to reply to you. ' + (NEWSLETTER_ON ? 'Your email is added to the newsletter only if you tick the box.' : 'It is not added to any mailing list.') + ' See the <a href="privacy.html">Privacy notice</a>.</p>' +
       '</form>';
     var f = box.querySelector('form');
     f.addEventListener('submit', function (e) {
@@ -57,14 +60,43 @@
       var miss = ['name', 'email', 'message'].filter(function (n) { return !val(f, n); })[0];
       if (miss) { f.elements[miss].focus(); note.textContent = 'Please add your name, email and message.'; return; }
       if (!okEmail(val(f, 'email'))) { f.elements.email.focus(); note.textContent = 'Please check your email address.'; return; }
-      send(f, 'contact', ['name', 'email', 'org', 'topic', 'message'], function () {
-        box.innerHTML = '<div class="wf-done" role="status"><b>Thank you, your message is on its way.</b> You will get a reply at ' + esc(val(f, 'email')) + '.</div>';
+      send(f, 'contact', ['name', 'email', 'org', 'topic', 'message', 'newsletter'], function () {
+        box.innerHTML = '<div class="wf-done" role="status"><b>Thank you, your message is on its way.</b> You will get a reply at ' + esc(val(f, 'email')) + '.' +
+          (val(f, 'newsletter') ? ' You are also signed up for the newsletter.' : '') + '</div>';
       }, function () {
         return mailto(val(f, 'topic') || 'Message from workforce2100.org', val(f, 'message') + '\n\n' + val(f, 'name') + (val(f, 'org') ? '\n' + val(f, 'org') : ''));
       });
     });
     [].forEach.call(document.querySelectorAll('[data-wf-contact-alt]'), function (el) { el.hidden = false; });
     box.hidden = false;
+  }
+
+  // ---------- newsletter sign-up, added to the footer of every page ----------
+  function mountNewsletter(footer) {
+    if (!footer || !FORMS_URL || !NEWSLETTER_ON || footer.querySelector('.wf-news')) return;
+    var box = document.createElement('div');
+    box.className = 'wf-news';
+    box.innerHTML =
+      '<form class="wf-form" novalidate>' +
+      '<div class="wf-news-text"><b>Get updates</b><span>Occasional emails when new data or research is published. Unsubscribe any time.</span></div>' +
+      '<div class="wf-news-row"><label class="wf-sr" for="wf-news-email">Email address</label>' +
+      '<input id="wf-news-email" name="email" type="email" autocomplete="email" placeholder="Your email" required>' +
+      '<button type="submit" class="btn btn-primary">Subscribe</button></div>' + TRAP +
+      '<p class="wf-small"><span class="wf-note" role="status" aria-live="polite"></span> We use your email only for the newsletter and never share it. <a href="privacy.html#newsletter">Privacy</a></p>' +
+      '</form>';
+    var wrap = footer.querySelector('.wrap') || footer;
+    wrap.insertBefore(box, wrap.firstChild);
+    var f = box.querySelector('form');
+    f.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var note = f.querySelector('.wf-note');
+      if (!okEmail(val(f, 'email'))) { f.elements.email.focus(); note.textContent = 'Please check your email address.'; return; }
+      send(f, 'newsletter', ['email'], function () {
+        box.innerHTML = '<div class="wf-done" role="status"><b>Thank you, you are subscribed.</b> Updates will go to ' + esc(val(f, 'email')) + '.</div>';
+      }, function () {
+        return mailto('Newsletter: please subscribe me', 'Please add ' + val(f, 'email') + ' to the Workforce 2100 newsletter.');
+      });
+    });
   }
 
   // ---------- Tracking Study interest list ----------
@@ -148,7 +180,7 @@
     });
   }
 
-  window.W2100Forms = { enabled: !!FORMS_URL, mountContact: mountContact, mountInterest: mountInterest, mountCorrection: mountCorrection, correctionLinkAttrs: correctionLinkAttrs };
-  var go = function () { mountInterest(document.getElementById('notify-form')); mountContact(document.getElementById('contact-form')); };
+  window.W2100Forms = { enabled: !!FORMS_URL, mountContact: mountContact, mountInterest: mountInterest, mountCorrection: mountCorrection, mountNewsletter: mountNewsletter, correctionLinkAttrs: correctionLinkAttrs };
+  var go = function () { mountInterest(document.getElementById('notify-form')); mountContact(document.getElementById('contact-form')); mountNewsletter(document.querySelector('.site-footer')); };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
 })();

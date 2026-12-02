@@ -1,5 +1,7 @@
 # workforce2100.org: data dependencies and update pipeline
 
+Paths updated December 1, 2026, for the reorganized Drive folder (section 0). That day the 21 inputs in "Occupational analysis" matched
+tools/inputs_manifest.csv by SHA-256; the 4 in "AI Fluency Economics" were not re-checked (folder not reorganized).
 Last reviewed: November 22, 2026. Every command below was re-run on that date and rebuilt the published files
 byte-for-byte (or value-for-value for JSON) from the inputs listed in `tools/inputs_manifest.csv`.
 
@@ -19,10 +21,23 @@ Python 3 with pandas, numpy and openpyxl. Set where the inputs are (see `tools/w
 | Variable | Points to | Angelo's PC |
 |---|---|---|
 | `W2100_DATA` | the folder that mirrors Drive "Working papers/Data" | `G:/My Drive/Working papers/Data` |
-| `W2100_ONET` | folder with the ONET31_*.csv files (default: W2100_DATA/Occupational analysis) | default |
+| `W2100_ONET` | folder with the ONET31_*.csv files (default: W2100_DATA/Occupational analysis/1_Raw/ONET/v31) | default |
 | `W2100_IPEDS` | unzipped IPEDS_C2024_A/, IPEDS_C2023_A/, IPEDS_HD2024/ (default: W2100_BUILD/dl) | a scratch folder |
 | `W2100_MODEL` | the `model/` folder unzipped from Occupation_Outlook_scripts_v2.zip | a scratch folder |
 | `W2100_BUILD` | scratch folder for intermediate files | a scratch folder |
+
+Drive layout of "Occupational analysis" (since Dec 1, 2026):
+
+| Folder | Holds |
+|---|---|
+| `1_Raw/` | outside sources by publisher: `ONET/v31`, `IPEDS`, `Crosswalks` (census.xlsx = CIP-SOC), `BLS_OEWS/2025`, `BLS_QCEW`, `BLS_Employment_Projections`, `Census_*`, `Reference_reports` |
+| `2_Derived/Work_2035/` | national model outputs: Occupation_Outlook_2035_v2.xlsx, Program_Roadmap_2035_v1.xlsx, ACS2024_FOD_x_SOCP_national.csv |
+| `4_Code/` | Occupation_Outlook_scripts_v2.zip |
+| `State/` | state pipeline (scripts v2.1, workbooks v2.1, US_Work_2035_Mobility.xlsx) and the inputs it reads: matrix.xlsx, QCEW_2025_counties_states.csv.gz, US_ETPL_programs_TPR.csv, LODES, PSEO, commuting zones, I-O tables; `State/Maryland/oesm25in4.zip`; the form Google Sheets |
+| `9_Archive/` | superseded versions |
+| `Pipeline/` | a copy of this file and the data release tracker |
+
+Price of Judgment and AEI inputs stay in "AI Fluency Economics" (Code/ and Derived/).
 
 Then `python3 tools/check_inputs.py`: every input should read OK. CHANGED means the file in Drive is not the one the
 live site was built from; that is expected only for a file you are deliberately updating (log it in sources.csv).
@@ -34,8 +49,8 @@ After a rebuild is published, `python3 tools/check_inputs.py --update` records t
 Layer 0  Outside sources (tools/sources.csv: BLS, Census, NCES, O*NET, Anthropic, MGI, ...)
    |
 Layer 1  Two offline models (code and outputs in Drive; versions pinned in tools/inputs_manifest.csv)
-   |   a. National model   Occupational analysis/Occupation_Outlook_scripts_v2.zip (README.txt gives the order)
-   |                        -> Occupation_Outlook_2035_v2.xlsx, Program_Roadmap_2035_v1.xlsx
+   |   a. National model   Occupational analysis/4_Code/Occupation_Outlook_scripts_v2.zip (README.txt gives the order)
+   |                        -> 2_Derived/Work_2035/: Occupation_Outlook_2035_v2.xlsx, Program_Roadmap_2035_v1.xlsx
    |                       AI Fluency Economics/Code/Price_of_Judgment_scripts_v5.zip
    |                        -> Derived/Price_of_Judgment_Results_Tables.xlsx, outputs/governance_quadrants.csv (in the zip)
    |   b. State pipeline   Occupational analysis/State/State_pipeline_scripts_v2.1.zip (README_State_pipeline.md)
@@ -94,7 +109,7 @@ September and December) reads this file and tools/sources.csv, checks every sour
 
 0. `git pull`; `python3 tools/check_inputs.py`.
 1. Download from BLS (https://www.bls.gov/cew/downloadable-data-files.htm) the quarterly single files
-   (`<year>_qtrly_singlefile.zip`) for the current and the previous year; save them in Drive with the date. Build the
+   (`<year>_qtrly_singlefile.zip`) for the current and the previous year; save them in Drive (`Occupational analysis/1_Raw/BLS_QCEW/`) with the date. Build the
    county file as a four-quarter average (no seasonal swings):
    `python3 tools/qcew/build_qcew.py rolling QCEW_<last quarter>_counties_states.csv.gz 2026Q2 2025_qtrly_singlefile.zip 2026_qtrly_singlefile.zip`
    (For a full year use `build_qcew.py annual <out> <year>_annual_singlefile.zip`; that mode rebuilds the published
@@ -118,7 +133,8 @@ September and December) reads this file and tools/sources.csv, checks every sour
 
 1. Put the new inputs in Drive; record each new version in tools/sources.csv and the tracker.
 2. National model: unzip Occupation_Outlook_scripts_v2.zip and run model/ in README.txt order (occ_model.py ...
-   deploy_check.py); then the Price of Judgment scripts. Save the outputs in Drive under new version numbers.
+   deploy_check.py); then the Price of Judgment scripts. Save the outputs in Drive under new version numbers
+   (`2_Derived/Work_2035/`; code zips in `4_Code/`; move the old versions to `9_Archive/`).
 3. `python3 tools/work2035/make_data.py <Occupation_Outlook.xlsx> <Program_Roadmap.xlsx> <Price_of_Judgment_Results_Tables.xlsx> <governance_quadrants.csv> data/work2035_data.json`
    then, after step 5 (impact_data.json), `python3 tools/work2035/independent.py . <Independent_version> <US_Work_2035_Independent_vs_MGI.xlsx>`:
    puts the independent model's national rates into the Jobs & programs table (the site shows the independent model only).
@@ -165,7 +181,11 @@ September and December) reads this file and tools/sources.csv, checks every sour
 3. The briefs' county headline net (county model, from the state workbooks) and the industry-table total (QCEW) differ
    by design; documented on the page. After a quarterly run the gap can grow a little, because only the industry
    tables move.
-4. Drive housekeeping (not done, for Angelo): `State/Pipeline/State_pipeline_scripts.zip` is superseded;
+4. Drive housekeeping (not done, for Angelo): `State/Pipeline/` (v2.0 scripts) and `State/State_pipeline_scripts.zip` are
+   superseded (could go to `9_Archive/`); after the Dec 1 reorganization the old copies of the O*NET files
+   (`State/ONET31_*.csv`), `README_Where_Work_Is_Moving.md` and the workforce-in-motion PDF at the top level duplicate the
+   new ones; `1_Raw/Crosswalks/CIP2020_SOC2018_Crosswalk.xlsx` is byte-identical to `census.xlsx` (the scripts read
+   census.xlsx); CPS `State/sep26pub.*` belongs in `1_Raw/Census_CPS_basic/` (not a site input);
    `Derived/Price_of_Judgment_Dataset_v2 (duplicate copy - safe to delete).xlsx`; five .tmp files in Downloads.
 
 Closed on Nov 22, 2026:

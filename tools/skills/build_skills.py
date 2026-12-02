@@ -38,7 +38,7 @@ KIND = {**{s: 'essential' for s in pd.read_csv(ON + 'ONET31_essential_skills_to_
         **{s: 'transferable' for s in pd.read_csv(ON + 'ONET31_transferable_skills_to_work_activities.csv')['Transferable Skills Element Name']}}
 
 # importance ratings by soc6
-R = pd.read_csv(UP + 'ONET31_ratings_IM_LV.csv', dtype=str)
+R = pd.read_csv(ON + 'ONET31_ratings_IM_LV.csv', dtype=str)
 R = R[(R.scale == 'IM') & (R.recommend_suppress != 'Y')]
 R['soc6'] = R.onet_soc.str[:7]; R['v'] = R.value.astype(float)
 IMP = R.groupby(['domain', 'soc6', 'element_name']).v.mean()

@@ -6,7 +6,7 @@
   var FORMS_URL = 'https://script.google.com/macros/s/AKfycbzP8vs7tUEhD-rvPac8ffLboZB62KmFjSqAMJGALViiIkRTs82ciLsXjvd22f2w-FYr5A/exec';
   var EMAIL = 'athalass@gmail.com';
   var CONTACT_ON = true;    // set to true once the Apps Script with the contact form is deployed
-  var NEWSLETTER_ON = false; // set to true once the Apps Script with the newsletter list is deployed
+  var NEWSLETTER_ON = true;  // set to true once the Apps Script with the newsletter list is deployed
   var t0 = Date.now();
   var TOPICS = ['A question about the research', 'Using the data or instruments', 'Collaboration',
     'Media request', 'Speaking invitation', 'A custom analysis for my institution', 'Other'];

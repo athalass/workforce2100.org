@@ -10,7 +10,7 @@ Program measures (weighted over destinations): demand change 2025-35 (primary MG
 """
 import sys, re, numpy as np, pandas as pd
 import os as _os, sys as _sys; _sys.path.insert(0, _os.path.dirname(_os.path.dirname(_os.path.abspath(__file__)))); import w2100_paths as P
-DL = P.IPEDS + _os.sep; OUT = P.BUILD + _os.sep; UP = P.WORK2035 + _os.sep; CW = P.CROSSWALKS + _os.sep
+DL = P.IPEDS + _os.sep; OUT = P.BUILD + _os.sep; UP = P.WORK2035 + _os.sep; XW = P.CROSSWALKS + _os.sep
 DS = sys.argv[1]
 O = pd.read_pickle(OUT + 'occ_nat.pkl').set_index('soc6')
 EMP = O.emp_2025
@@ -53,7 +53,7 @@ edm = ed.pivot_table(index='soc6', columns='schl_group', values='w2', aggfunc='s
 SUBBA = (edm.get('Some_college', 0) + edm.get('Associate', 0)) / edm.sum(axis=1)
 
 # ---------------- CIP <-> FOD (Census handout) ----------------
-H = pd.read_excel(CW + 'Census_FOD_CIP_crosswalk_handout.xlsx', sheet_name='CIP code by HHES code', header=1)
+H = pd.read_excel(XW + 'Census_FOD_CIP_crosswalk_handout.xlsx', sheet_name='CIP code by HHES code', header=1)
 H.columns = ['fod', 'cip', 'auto', 'look', 'cip_title', 'title']
 H['fod'] = H.fod.ffill()
 H = H[pd.to_numeric(H.cip, errors='coerce').notna() & pd.to_numeric(H.fod, errors='coerce').notna()].copy()
@@ -68,7 +68,7 @@ def fods_for(cip6):
     return [], None
 
 # ---------------- CIP <-> SOC (NCES 2020) ----------------
-CS = pd.read_excel(CW + 'census.xlsx', sheet_name='CIP-SOC', dtype=str)
+CS = pd.read_excel(XW + 'census.xlsx', sheet_name='CIP-SOC', dtype=str)
 CS.columns = ['cip6', 'cip_title', 'soc6', 'soc_title']
 CS = CS[(CS.soc6 != '99-9999') & ~CS.soc6.str.startswith('25-1') & CS.soc6.isin(EMP.index)]   # drop 'no match' and postsecondary-teacher links
 

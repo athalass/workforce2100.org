@@ -1,4 +1,5 @@
-"""Skills view for each program family (4-digit CIP x award level), national.
+"""Skills view for each program family (4-digit CIP x award level), national; and one view per occupation
+(data/occupations/, written next to the program files' folder).
 
 Inputs: tasks_nat.pkl (tasks.py: every O*NET task classed with the model's cost test, base AI path, national wages),
 program_destinations.pkl (dests.py: the tiers' destination weights per CIP6 x level), O*NET 31 files
@@ -47,6 +48,10 @@ IMP = R.groupby(['domain', 'soc6', 'element_name']).v.mean()
 TS = pd.read_csv(ON + 'ONET31_task_statements.csv', dtype=str)
 TS['soc6'] = TS['O*NET-SOC Code'].str[:7]; TS['task_id'] = TS['Task ID'].astype(int)
 TXT = TS.drop_duplicates(['soc6', 'task_id']).set_index(['soc6', 'task_id']).Task
+# tasks dropped from O*NET 31 that the model still uses (about 2% of task time): text from the Price of Judgment dataset
+PJ = pd.read_excel(P.p(P.AIFE, 'Price_of_Judgment_Dataset_v2.xlsx'), sheet_name='Tasks', usecols=['soc6', 'task_id', 'task'])
+PJ['task_id'] = PJ.task_id.astype(int)
+TXT = pd.concat([TXT, PJ.drop_duplicates(['soc6', 'task_id']).set_index(['soc6', 'task_id']).task]).groupby(level=[0, 1]).first()
 
 # titles from the site's profile data
 TITLE = {}
@@ -61,6 +66,9 @@ fam = collections.defaultdict(lambda: [None, 0])
 for (c6, lv), (w, n) in D.items():
     f = fam[(c6[:5], lv)]; v = w * max(n, 1); f[0] = v if f[0] is None else f[0].add(v, fill_value=0); f[1] += n
 occ_ai = T.groupby('soc6').w_ai.sum()
+# occupations that get their own view (O*NET tasks linked to work activities); program job lists link only to these
+_t = OG.groupby('soc6').t.sum()
+HAVE = set(_t[_t > 0].index) & set(OCC.index)
 
 def r2(x): return round(float(x), 3)
 files = collections.defaultdict(dict); idx = []; lvlavg = collections.defaultdict(lambda: [0.0, 0.0])
@@ -93,11 +101,13 @@ for (c4, lv), (w, n) in fam.items():
     tt = T[T.soc6.isin(w.index)].copy(); tt['ow'] = tt.soc6.map(w)
     tt['g_ai'] = tt.w_ai * tt.ow; tt['g_core'] = tt.w_core * tt.ow
     def tops(col):
-        x = tt[tt[col] > 0].sort_values(col, ascending=False).head(6)
+        # human-core examples: only tasks AI cannot do at all (e = 0), not the human quarter of E2 tasks
+        x = tt[(tt[col] > 0) & ((tt.e == 0) if col == 'g_core' else True)].sort_values(col, ascending=False)
+        x = x[[bool(TXT.get((a, b), '')) for a, b in zip(x.soc6, x.task_id)]].head(6)
         return [[TXT.get((r.soc6, r.task_id), ''), OCC.get(r.soc6, r.soc6)] for r in x.itertuples()]
     key = c4 + '|' + lv
     res[key] = dict(t=TITLE.get(c4, c4), lv=lv, n=int(n), ai=r2(ai), type=CT.get(c4[:2], 'O') if ai >= .5 else None,
-        occ=[[OCC.get(s, s), r2(v)] for s, v in w.sort_values(ascending=False).head(5).items()],
+        occ=[[OCC.get(s, s), r2(v)] + ([s] if s in HAVE else []) for s, v in w.sort_values(ascending=False).head(5).items()],
         skills=skills, acts=acts[:18], tai=tops('g_ai'), tcore=tops('g_core'))
 LA = {lv: v[0] / v[1] for lv, v in lvlavg.items()}
 for key, r in res.items():
@@ -109,3 +119,37 @@ for c2, d in files.items():
 idx.sort(key=lambda x: -x[3])
 json.dump(dict(levels={k: r2(v) for k, v in LA.items()}, index=idx), open(f'{OUT}/index.json', 'w'), separators=(',', ':'), ensure_ascii=False)
 print('programs', len(res), 'files', len(files), 'level averages', {k: round(v, 3) for k, v in LA.items()})
+
+# ---------------- one view per occupation (data/occupations/) ----------------
+# Tasks: every O*NET task with its time share (core 2, supplemental 1) and the model's class:
+#   e = exposure weight (0 = AI cannot help; 0.75 = E2, AI needs added tools; 1 = E1), pay = AI is cheaper than the worker.
+# Work activities and skills: the same method as for programs, for this occupation alone.
+OUTO = os.path.join(os.path.dirname(os.path.abspath(OUT)), 'occupations')
+os.makedirs(OUTO, exist_ok=True)
+ofiles = collections.defaultdict(dict); oidx = []
+for soc, tt in T.groupby('soc6'):
+    if soc not in OCC.index: continue
+    og = OG[OG.soc6 == soc].set_index('gwa')
+    if og.t.sum() <= 0: continue
+    og = og.assign(ai=og.a / og.t, tshare=og.t / og.t.sum())
+    acts = [[g, r2(IMP.get(('work_activities', soc, g))) if not np.isnan(IMP.get(('work_activities', soc, g), np.nan)) else None,
+             r2(x.ai), r2(x.tshare)] for g, x in og.sort_values('t', ascending=False).iterrows()]
+    skills = []
+    for s_, gs in S2G.items():
+        gg = og[og.index.isin(gs)]
+        if gg.t.sum() <= 0: continue
+        im = IMP.get((KIND[s_] + '_skills', soc, s_))
+        if im is None or np.isnan(im): continue
+        skills.append([s_, r2(im), r2(gg.a.sum() / gg.t.sum()), KIND[s_][0]])
+    skills.sort(key=lambda x: -x[1])
+    tasks = [[TXT.get((soc, x.task_id), ''), r2(x.tshare), round(float(x.e), 2), int(bool(x.pay)), 'C' if x.task_type == 'Core' else 'S']
+             for x in tt.sort_values('tshare', ascending=False).itertuples()]
+    rec = dict(t=OCC[soc], ai=r2(tt.w_ai.sum()), assist=r2(tt.w_assist.sum()), core=r2(tt.w_core.sum()),
+               tasks=tasks, acts=acts, skills=skills)
+    ofiles[soc[:2]][soc] = rec
+    oidx.append([soc, OCC[soc], rec['ai']])
+for c2, d in ofiles.items():
+    json.dump(d, open(f'{OUTO}/{c2}.json', 'w'), separators=(',', ':'), ensure_ascii=False)
+oidx.sort(key=lambda x: x[1])
+json.dump(oidx, open(f'{OUTO}/index.json', 'w'), separators=(',', ':'), ensure_ascii=False)
+print('occupations', len(oidx), 'files', len(ofiles))

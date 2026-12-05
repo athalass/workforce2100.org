@@ -75,6 +75,7 @@ Layer 3  Pages and scripts (HTML + assets/*.js, with ?v= cache versions)
 | `data/briefs/<ST>.json`, `index.json` | `briefs/build_staffing.py` -> `briefs/build_briefs.py` | state workbooks; US_Work_2035_Mobility.xlsx; QCEW county file; OEWS national industry files (oesm25in4.zip); BLS matrix.xlsx; data/profiles | brief.html | `V` in assets/brief.js and `brief.js?v=` |
 | `data/bridges/<ST>.json`, `index.json` | `bridges/build_bridges.py` | state workbooks (Pathways tab); BLS matrix.xlsx; data/briefs; ONET31_ratings_IM_LV.csv; US_ETPL_programs_TPR.csv; census.xlsx (CIP-SOC) | bridges.html; links from briefs and work-2035 | `bridges.js?v=` |
 | `data/skills/<CIP2>.json`, `index.json` | `skills/tasks.py` -> `skills/dests.py` -> `skills/build_skills.py` | Price_of_Judgment_Dataset_v2.xlsx; AEI_2026-01 file; occ_model.py; O*NET 31 task, DWA, skills and ratings files; ACS FOD x SOCP; crosswalks; IPEDS completions and HD | skills.html; links from college profiles | `skills.js?v=` |
+| `data/occupations/<SOC2>.json`, `index.json` | `skills/build_skills.py` (same run; written next to the skills folder) | same as data/skills | skills.html?o=<SOC> (occupation view: all tasks, work activities, skills) | `skills.js?v=` |
 | `data/links.json` | `work2035/build_links.py` (after build_skills.py) | data/skills, data/work2035_data.json | work-2035.html Jobs & programs (rows that open) | `?v=` in the fetch in work2035.js |
 | QCEW county file | `qcew/build_qcew.py` | BLS QCEW single files | (input to the rows above) | none |
 | Home page "Find your answer" (no data file) | `assets/finder.js` | data/briefs, profiles, bridges and skills index.json | index.html | `finder.js?v=`, `finder.css?v=` |
@@ -159,7 +160,7 @@ September and December) reads this file and tools/sources.csv, checks every sour
 ## 6. CHECKS before every push
 
 - JSON: every file in data/ parses; profiles, briefs and bridges index.json list every state file; every program in
-  data/skills/index.json has an entry in its CIP2 file.
+  data/skills/index.json has an entry in its CIP2 file, and every occupation in data/occupations/index.json in its SOC2 file.
 - Unchanged inputs give unchanged outputs: rebuild into a scratch folder and `diff -r` against data/ before swapping.
 - Maryland on brief.html?st=MD (current inputs, checked Nov 25, 2026): about 164,000 in shrinking occupations (6.3%),
   net +63,900 (+2.4%), slow recovery -38,100; 447,000 jobs' worth of work AI takes over (17.0%). Update after a yearly run.

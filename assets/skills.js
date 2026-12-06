@@ -2,7 +2,7 @@
    Data: data/skills/index.json, data/skills/{CIP2}.json, data/occupations/index.json and data/occupations/{SOC2}.json
    (tools/skills/build_skills.py). ?p=<CIP4|level> shows a program; ?o=<SOC>[&from=<CIP4|level>] shows an occupation. */
 (function () {
-  var V = '20261205g';
+  var V = '20261206';
   var $ = function (id) { return document.getElementById(id); };
   var q = $('sk-q'), list = $('sk-list'), root = $('sk-root'), tryp = $('sk-try');
   var IX = null, OX = [], OXP = null, LV = {}, CACHE = {}, OCACHE = {}, CUR = null;
@@ -80,12 +80,13 @@
   function fit(where, intro) {
     var step = function (n, t, sub, txt, here) { return '<div class="fit-step"><div class="fit-num">' + n + '</div><div><div class="fit-t">' + t + '</div><div class="fit-sub">' + sub + '</div><p>' + txt + '</p><div class="fit-here">' + here + '</div></div></div>'; };
     var arrow = function (lab) { return '<div class="fit-arrow" aria-hidden="true"><span>→</span><small>' + lab + '</small></div>'; };
+    var link = function (lab) { return '<div class="fit-arrow fit-link" aria-hidden="true"><span></span><small>' + lab + '</small></div>'; };
     return '<section class="bf-sec"><div class="wrap"><div class="fit"><h2>How these fit together</h2><p class="lead">' + intro + '</p><div class="fit-row">' +
       step(1, 'Tasks', 'About 18,000 O*NET tasks, each specific to one occupation', 'Each task is tested: can AI do it, and does it cost less than a person once errors, checking and the stakes are counted?', where[0]) +
       arrow('O*NET links each task to work activities') +
       step(2, 'Work activities', '~2,000 detailed → ~330 intermediate → 41 general', 'Tasks are grouped into O*NET\'s 41 general work activities. Each activity\'s time and AI share add up from its tasks.', where[1]) +
-      arrow('O*NET links each skill to work activities') +
-      step(3, 'Skills', 'O*NET 31 essential and transferable skills', 'Each skill takes its share from the activities it is used in. It describes the work the skill is used for, not the skill itself.', where[2]) +
+      link('O*NET links each skill to the activities it is used in') +
+      '<div class="fit-step fit-side"><div class="fit-num">+</div><div><div class="fit-t">Skills used in this work</div><div class="fit-sub">O*NET 31 essential and transferable skills</div><p>O*NET rates how important each skill is for the job. A skill is not linked to tasks: its AI share is borrowed from the work activities it is linked to, so it describes the work the skill is used for, not the skill itself.</p><div class="fit-here">' + where[2] + '</div></div></div>' +
       '</div></div></div></section>';
   }
 
@@ -109,7 +110,7 @@
   ];
   function tcls(t) { return t[2] === 0 ? 3 : !t[3] ? 2 : t[2] < 1 ? 1 : 0; }
 
-  // One occupation, in build order: KPIs, how these fit together, Step 1 tasks, Step 2 work activities, Step 3 skills
+  // One occupation, in build order: KPIs, how these fit together, Step 1 tasks, Step 2 work activities, then the skills linked to those activities
   function occBody(o, r) {
     var sk = r.skills.filter(function (s) { return s[1] >= 3; }); if (sk.length < 8) sk = r.skills.slice(0, 10);
     var cnt = [0, 0, 0, 0], tim = [0, 0, 0, 0]; r.tasks.forEach(function (t) { var c = tcls(t); cnt[c]++; tim[c] += t[1]; });
@@ -118,7 +119,7 @@
       '<div class="bf-kpi"><b>' + P(r.ai) + '</b><span>of the work time in this job AI can take on</span></div>' +
       '<div class="bf-kpi"><b style="color:#2E7D50">' + P(r.core) + '</b><span>of the work time stays with people</span></div>' +
       '</div></div></section>';
-    h += fit(['Step 1 below: the job\'s ' + r.tasks.length + ' tasks', 'Step 2: work activities', 'Step 3: skills'], 'The AI estimate is made task by task for this job. Its work activities and skills are built from its tasks, using O*NET\'s own links.');
+    h += fit(['Step 1 below: the job\'s ' + r.tasks.length + ' tasks', 'Step 2: work activities', 'Last section: skills'], 'The AI estimate is made task by task for this job and added up into its work activities. Skills sit beside the activities: O*NET links each skill to the activities it is used in.');
     h += '<section class="bf-sec bf-tint"><div class="wrap"><h2>Step 1. Tasks: ' + esc(r.t) + '</h2>' +
       '<p class="intro">The O*NET tasks for this job, largest first, with each task\'s share of the work time (core tasks count twice as much as supplemental ones) and what AI can do with it.</p>' +
       '<div class="sk-legend sk-legend4">' + TCLS.map(function (c, i) { return '<span><i style="background:' + c[2] + '"></i><b>' + c[0] + '</b> (' + cnt[i] + (cnt[i] === 1 ? ' task, ' : ' tasks, ') + Ps(tim[i]) + ' of time). ' + c[1] + '</span>'; }).join('') + '</div>' +
@@ -130,8 +131,8 @@
     h += '<section class="bf-sec"><div class="wrap"><h2>Step 2. Work activities: ' + esc(r.t) + '</h2>' +
       '<p class="intro">The tasks in Step 1, grouped into O*NET\'s general work activities. Share of work time adds up the tasks in each activity; the AI share is the part of that time in tasks AI can take on.</p>' +
       actsTable(r.acts.filter(function (a) { return a[3] >= 0.01; })) + '</div></section>';
-    h += '<section class="bf-sec bf-tint"><div class="wrap"><h2>Step 3. Skills: ' + esc(r.t) + '</h2>' +
-      '<p class="intro">The skills this job rates as important (O*NET, 3 or higher on a 1–5 scale). Each skill takes its AI share from the work activities in Step 2 that it is used in. It describes the work the skill is used for, not the skill itself: judgment, for example, still decides whether AI\'s work is right.</p>' +
+    h += '<section class="bf-sec bf-tint"><div class="wrap"><h2>Skills used in this work: ' + esc(r.t) + '</h2>' +
+      '<p class="intro">The skills O*NET rates as important for this job (3 or higher on a 1–5 scale). Skills are not linked to tasks. O*NET links each skill to the work activities it is used in, and its AI share is borrowed from those activities in Step 2: it describes the work the skill is used for, not the skill itself. Judgment, for example, still decides whether AI\'s work is right.</p>' +
       skillsTable(sk) + '</div></section>';
     return h;
   }

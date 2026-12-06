@@ -32,6 +32,11 @@ tr.xrow > td { background: #F7FAFC; padding: 4px 18px 22px 36px !important; bord
 .xlist .r { color: var(--ink-3); white-space: nowrap; font-size: 14px; }
 .xact { background: #FFFFFF; border: 1px solid var(--line-2); border-radius: 10px; padding: 14px 16px; }
 .xact p { margin: 0 0 10px; font-size: 14px; color: var(--ink-2); }
+.xone { max-width: 980px; }
+.xh { font-size: 13px; text-transform: uppercase; letter-spacing: .04em; color: var(--ink-3); margin: 10px 0 8px; font-weight: 700; }
+.xlist .xl { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; }
+.xlist a.xts { font-size: 13px; font-weight: 600; white-space: nowrap; }
+.xsrc { margin: 10px 0 0; font-size: 13px; color: var(--ink-3); line-height: 1.5; }
 .xact .row { display: flex; gap: 8px; flex-wrap: wrap; }
 .xact select { font: inherit; font-size: 15px; padding: 0 10px; min-height: 40px; border: 1px solid var(--line-2); border-radius: 8px; background: #FFFFFF; }
 .xact a.btn { min-height: 40px; display: inline-flex; align-items: center; }
@@ -162,7 +167,7 @@ dl.kv dt { color: var(--ink-3); } dl.kv dd { margin: 2px 0 0; font-weight: 600; 
 
 <section class="wrap" id="tab-programs" role="tabpanel" hidden style="padding-top: 40px">
 <div class="viewsw" role="group" aria-label="View by"><span>View by</span><button type="button" data-view="occupations" aria-pressed="false">Occupation</button><button type="button" data-view="programs" aria-pressed="true">Academic program</button></div>
-<p class="viewhint">Each program family: graduates, demand for them to 2035 and tier. Open a row to see where graduates work and the skills view.</p>
+<p class="viewhint">Each program family: graduates, demand for them to 2035 and tier. Open a row to see where graduates work, with links to each job's tasks and skills.</p>
 <div class="filters">
 <div class="field wide"><label for="pq">Search programs</label><input id="pq" type="search" placeholder="Program name or CIP code, e.g. nursing or 51.38"></div>
 <div class="field"><label for="pl">Award level</label><select id="pl"><option value="all">All levels</option><option value="Certificate">Certificate</option><option value="Associate">Associate</option><option value="Bachelor">Bachelor's</option><option value="Graduate">Graduate</option></select></div>
@@ -288,7 +293,7 @@ dl.kv dt { color: var(--ink-3); } dl.kv dd { margin: 2px 0 0; font-weight: 600; 
 <nav aria-label="Footer"><a href="about.html">About</a><a href="index.html#faq">FAQ</a><a href="methods.html">Method</a><a href="surveys.html">Surveys</a><a href="index.html">Home</a><a href="research.html">Research</a></nav>
 </div>
 </footer>
-<script src="assets/work2035.js?v=20261205b"></script>
+<script src="assets/work2035.js?v=20261206"></script>
 <script src="assets/impact.js?v=20261201"></script>
 <script src="assets/mobile-tables.js?v=1"></script>
 <script src="assets/forms.js?v=20261202b"></script>

@@ -46,12 +46,14 @@
   }
   function progDetail(p) {
     var key = p.c + '|' + p.l, os = (L.p[key] || []).filter(function (x) { return OCC[x[0]]; });
-    var left = '<h4>Where graduates work</h4>' + (os.length ? '<ul class="xlist">' + os.map(function (x) { var o = OCC[x[0]];
-        return '<li><a href="#occupations" data-goocc="' + o.s + '">' + esc(o.t) + '</a><span class="r">' + pct(x[1]) + ' of graduates\' work · <span class="chip ' + catChip[o.c] + '">' + spct(o.n) + '</span></span></li>'; }).join('') + '</ul>'
-      : '<p class="sub" style="margin: 0">No occupation data for this program.</p>');
-    var right = '<h4>Tasks and skills, job by job</h4><div class="xact"><p>The jobs graduates go into; open one to see its tasks, work activities and skills, and which parts AI can take on.</p>' +
-      (L.p[key] ? '<a class="btn btn-dark" href="skills.html?p=' + encodeURIComponent(key) + '">Jobs graduates go into →</a>' : '<p class="sub">Not available for this program.</p>') + '</div>';
-    return '<div class="xgrid"><div>' + left + '</div><div>' + right + '</div></div>';
+    if (!os.length) return '<h4 class="xh">Where graduates work</h4><p class="sub" style="margin: 0">No occupation data for this program.</p>';
+    var src = (p.l === 'Bachelor' || p.l === 'Graduate') ? 'Jobs held by recent graduates with this field of degree (American Community Survey 2024).'
+      : 'Jobs the federal program-to-occupation crosswalk (NCES CIP–SOC) links to this program, weighted by employment.';
+    return '<div class="xone"><h4 class="xh">Where graduates work</h4><ul class="xlist">' + os.map(function (x) { var o = OCC[x[0]];
+        return '<li><span class="xl"><a href="#occupations" data-goocc="' + o.s + '">' + esc(o.t) + '</a>' +
+          (OCCV[o.s] ? '<a class="xts" href="skills.html?o=' + encodeURIComponent(o.s) + '&from=' + encodeURIComponent(key) + '">Tasks and skills →</a>' : '') +
+          '</span><span class="r">' + pct(x[1]) + ' of graduates\' work · <span class="chip ' + catChip[o.c] + '">' + spct(o.n) + '</span></span></li>'; }).join('') + '</ul>' +
+      '<p class="xsrc">' + src + ' The job name opens its row in Occupations; “Tasks and skills” opens its tasks, work activities and skills.</p></div>';
   }
   function toggle(kind, key) {
     var set = kind === 'o' ? st.oexp : st.pexp;

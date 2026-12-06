@@ -2,7 +2,7 @@
    Data: data/skills/index.json, data/skills/{CIP2}.json, data/occupations/index.json and data/occupations/{SOC2}.json
    (tools/skills/build_skills.py). ?p=<CIP4|level> shows a program; ?o=<SOC>[&from=<CIP4|level>] shows an occupation. */
 (function () {
-  var V = '20261205b';
+  var V = '20261205c';
   var $ = function (id) { return document.getElementById(id); };
   var q = $('sk-q'), list = $('sk-list'), root = $('sk-root'), tryp = $('sk-try');
   var IX = null, OX = [], LV = {}, CACHE = {}, OCACHE = {}, CUR = null;
@@ -157,10 +157,10 @@
       (r.type ? '<p class="bf-tip"><b>' + TYPES[r.type][0] + '.</b> ' + TYPES[r.type][1] + ' ' + TYPES[r.type][2] + '</p>' : '') +
       '</div></section>';
 
-    h += fit(['“Examples of the tasks” section', '“What graduates do” table', '“The skills behind this program” table'], 'The AI estimate is made task by task. Work activities and skills are built from the tasks, using O*NET\'s own links, and then weighted by the jobs this program\'s graduates go into.');
-    h += '<section class="bf-sec bf-tint"><div class="wrap"><h2>Examples of the tasks behind these numbers</h2><p class="lead-in">Step 1: the six tasks with the most graduate time in each group. Click a job under “Where graduates work” for all of its tasks.</p>' +
-      '<div class="sk-tasks"><div><h3>Tasks AI can take on <span class="muted">(graduates direct and check)</span></h3><ul>' + r.tai.map(function (t) { return '<li>' + esc(t[0]) + ' <span class="muted">· ' + esc(t[1]) + '</span></li>'; }).join('') + '</ul></div>' +
-      '<div><h3>Human-core tasks <span class="muted">(stay with people)</span></h3><ul>' + r.tcore.map(function (t) { return '<li>' + esc(t[0]) + ' <span class="muted">· ' + esc(t[1]) + '</span></li>'; }).join('') + '</ul></div></div>' + '</div></section>';
+    h += fit(['“Tasks graduates do” section', '“What graduates do” table', '“The skills behind this program” table'], 'The AI estimate is made task by task. Work activities and skills are built from the tasks, using O*NET\'s own links, and then weighted by the jobs this program\'s graduates go into.');
+    h += '<section class="bf-sec bf-tint" id="sk-tasksec"><div class="wrap"><h2>Tasks graduates do, and what AI can do with each</h2>' +
+      '<p class="lead-in">Step 1: every O*NET task in the main jobs graduates go into, weighted by graduates\' time.</p>' +
+      '<div id="sk-tasklist"><p class="muted">Loading the tasks…</p></div></div></section>';
     h += '<section class="bf-sec"><div class="wrap"><h2>What graduates do, and what AI can take on</h2><p class="lead-in">Step 2: the tasks, grouped into O*NET\'s 41 work activities.</p>' +
       '<p class="intro">The work activities that take the most of graduates\' task time (O*NET), with the share of each that AI can take on.</p>' +
       '<div class="sk-legend">' + GROUPS.map(function (g) { return '<span><i style="background:' + g[3] + '"></i><b>' + g[1] + '.</b> ' + g[2] + '</span>'; }).join('') + '</div>' +
@@ -180,15 +180,65 @@
       '<li><b>Teach checking.</b> For the shared skills, have students do the work with AI and grade how well they check and correct its output, not only the final product.</li>' +
       '<li><b>Rebalance.</b> Where AI takes on most of the work, cut drill on doing it by hand and teach students to set up the task, direct AI and verify the result.</li>' +
       '<li><b>Ask employers.</b> Bring this list to the advisory board: which tasks are already shifting to AI locally, and what new hires are expected to check and own.</li>' +
-      '</ol><p class="bf-dl"><a class="pf-btn" href="#" id="sk-csv">Download the skills and activities (CSV) for a review worksheet</a></p></div></section>';
+      '</ol><p class="bf-dl"><a class="pf-btn" href="#" id="sk-csv">Download the tasks, skills and activities (CSV) for a review worksheet</a></p></div></section>';
     root.innerHTML = h;
+    progTasks(r);
   }
+
+  // Program task list: every task of the program's main jobs (occupation files), time weighted by graduate share
+  var TF = { c: -1, o: '', all: false };
+  function loadOcc(o) {
+    var c2 = o.slice(0, 2);
+    return (OCACHE[c2] ? Promise.resolve(OCACHE[c2]) : get('data/occupations/' + c2 + '.json').then(function (d) { OCACHE[c2] = d; return d; })).then(function (d) { return d[o]; });
+  }
+  function progTasks(r) {
+    var occ = r.occ.filter(function (o) { return o[2]; });
+    var box = $('sk-tasklist'); if (!box) return;
+    if (!occ.length) { box.innerHTML = '<p class="muted">Task detail is not available for these jobs.</p>'; return; }
+    Promise.all(occ.map(function (o) { return loadOcc(o[2]); })).then(function (ds) {
+      if (CUR !== r) return;
+      var rows = [], cov = 0;
+      ds.forEach(function (d, i) { if (!d) return; var o = occ[i]; cov += o[1]; d.tasks.forEach(function (t) { rows.push({ t: t[0], j: o[0], soc: o[2], w: t[1] * o[1], c: tcls(t), s: t[4] }); }); });
+      var tot = rows.reduce(function (a, x) { return a + x.w; }, 0);
+      rows.forEach(function (x) { x.w = x.w / tot; });
+      rows.sort(function (a, b) { return b.w - a.w; });
+      r._tasks = rows; r._cov = cov; TF = { c: -1, o: '', all: false };
+      drawTasks(r);
+    }).catch(function () { box.innerHTML = '<p class="muted">Sorry, the tasks could not be loaded.</p>'; });
+  }
+  function drawTasks(r) {
+    var box = $('sk-tasklist'), rows = r._tasks; if (!box || !rows) return;
+    var jobs = []; rows.forEach(function (x) { if (jobs.indexOf(x.j) < 0) jobs.push(x.j); });
+    var inJob = rows.filter(function (x) { return !TF.o || x.j === TF.o; }), jt = inJob.reduce(function (a, x) { return a + x.w; }, 0) || 1;
+    var cnt = [0, 0, 0, 0], tim = [0, 0, 0, 0]; inJob.forEach(function (x) { cnt[x.c]++; tim[x.c] += x.w / jt; });
+    var Ps = function (x) { return x > 0 && x < 0.005 ? '<1%' : P(x); };
+    var sel = rows.filter(function (x) { return (TF.c < 0 || x.c === TF.c) && (!TF.o || x.j === TF.o); });
+    var shown = TF.all ? sel : sel.slice(0, 25), mx = sel.length ? sel[0].w : 1;
+    box.innerHTML = '<p class="intro">' + rows.length + ' tasks from the ' + jobs.length + ' main jobs, which take ' + P(r._cov) + ' of graduates. Each task\'s share is its share of the job\'s work time (core tasks count twice as much as supplemental ones) times the share of graduates in that job.</p>' +
+      '<div class="sk-tfilter" role="group" aria-label="Filter tasks by what AI can do">' +
+      '<button type="button" data-c="-1" class="' + (TF.c < 0 ? 'on' : '') + '">All tasks <span>' + inJob.length + '</span></button>' +
+      TCLS.map(function (c, i) { return '<button type="button" data-c="' + i + '" class="' + (TF.c === i ? 'on' : '') + '" style="--c:' + c[2] + '"' + (cnt[i] ? '' : ' disabled') + '><i></i>' + c[0] + ' <span>' + cnt[i] + ' tasks · ' + Ps(tim[i]) + ' of time' + (TF.o ? ' in this job' : '') + '</span></button>'; }).join('') +
+      '</div>' +
+      '<label class="sk-tjob">Job <select id="sk-tjob"><option value="">All jobs</option>' + jobs.map(function (j) { return '<option' + (TF.o === j ? ' selected' : '') + '>' + esc(j) + '</option>'; }).join('') + '</select></label>' +
+      '<p class="sk-tnote">' + (TF.c >= 0 ? esc(TCLS[TF.c][1]) : TCLS.map(function (c) { return '<b>' + c[0] + ':</b> ' + esc(c[1]); }).join(' ')) + '</p>' +
+      '<div class="tscroll"><table class="pf-table sk-table sk-ttable"><thead><tr><th>Task</th><th>Job</th><th>Share of graduates\' time</th><th>What AI can do</th></tr></thead><tbody>' +
+      shown.map(function (x) { var c = TCLS[x.c]; return '<tr><td>' + esc(x.t || '(task text not available)') + (x.s === 'S' ? ' <span class="muted">· supplemental</span>' : '') + '</td><td class="sk-tj"><a href="?o=' + encodeURIComponent(x.soc) + '&from=' + encodeURIComponent(r.key) + '" data-occ="' + x.soc + '" data-from="' + esc(r.key) + '">' + esc(x.j) + '</a></td><td class="sk-num">' + bar(x.w, mx, '#9DB3C6') + (x.w >= 0.001 ? (x.w * 100).toFixed(1) + '%' : '<0.1%') + '</td><td><span class="sk-tag" style="color:' + c[2] + ';border-color:' + c[2] + '">' + c[0] + '</span></td></tr>'; }).join('') +
+      (sel.length ? '' : '<tr><td colspan="4" class="muted">No tasks in this group.</td></tr>') +
+      '</tbody></table></div>' +
+      (sel.length > shown.length ? '<p class="bf-dl"><button type="button" class="pf-btn" id="sk-tall">Show all ' + sel.length + ' tasks</button></p>' : '');
+  }
+  root.addEventListener('click', function (e) {
+    var b = e.target.closest('.sk-tfilter button'); if (b && CUR) { TF.c = +b.dataset.c; TF.all = false; drawTasks(CUR); return; }
+    if (e.target.closest('#sk-tall') && CUR) { TF.all = true; drawTasks(CUR); }
+  });
+  root.addEventListener('change', function (e) { if (e.target.id === 'sk-tjob' && CUR) { TF.o = e.target.value; TF.all = false; drawTasks(CUR); } });
 
   function csv() {
     if (!CUR) return;
     var rows = [['program', 'level', 'kind', 'name', 'importance_1_to_5', 'share_of_task_time', 'share_ai_can_take_on', 'group']];
     CUR.skills.forEach(function (s) { rows.push([CUR.t, CUR.lv, 'skill', s[0], s[1], '', s[2], GROUPS[grp(s[2])][1]]); });
     CUR.acts.forEach(function (a) { rows.push([CUR.t, CUR.lv, 'work activity', a[0], a[1] == null ? '' : a[1], a[3], a[2], GROUPS[grp(a[2])][1]]); });
+    (CUR._tasks || []).forEach(function (x) { rows.push([CUR.t, CUR.lv, 'task (' + x.j + ')', x.t, '', x.w.toFixed(4), '', TCLS[x.c][0]]); });
     var s = rows.map(function (r) { return r.map(function (v) { v = String(v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }).join(','); }).join('\n');
     var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([s], { type: 'text/csv' }));
     a.download = (CUR.t.replace(/[^A-Za-z0-9]+/g, '_') + '_' + CUR.lv + '_skills.csv'); a.click();

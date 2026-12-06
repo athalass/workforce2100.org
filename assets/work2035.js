@@ -30,6 +30,9 @@
   var LVL = { Bachelor: "Bachelor's", Graduate: 'Graduate', Associate: 'Associate', Certificate: 'Certificate' };
   function getSt() { try { return localStorage.getItem('w2100_st') || ''; } catch (e) { return ''; } }
   function setSt(v) { try { localStorage.setItem('w2100_st', v); } catch (e) {} }
+  // occupations with a tasks / work activities / skills view (skills.html?o=)
+  var OCCV = {};
+  fetch('data/occupations/index.json').then(function (r) { return r.json(); }).then(function (d) { d.forEach(function (x) { OCCV[x[0]] = 1; }); }).catch(function () {});
   function occDetail(o) {
     var top = ((L.o[o.s] || [])[0] || [0, 0])[1], ps = (L.o[o.s] || []).filter(function (x) { return PROG[x[0]] && x[1] >= Math.max(50, top * 0.03); });
     var left = ps.length ? '<h4>Programs that lead here</h4><ul class="xlist">' + ps.map(function (x) { var p = PROG[x[0]];
@@ -37,7 +40,8 @@
       : '<h4>Programs that lead here</h4><p class="sub" style="margin: 0">No college program leads mainly to this job; most people enter through on-the-job training or other jobs.</p>';
     var opts = D.states.slice().sort(function (a, b) { return a.nm < b.nm ? -1 : 1; }).map(function (x) { return '<option value="' + x.ab + '"' + (x.ab === getSt() ? ' selected' : '') + '>' + esc(x.nm) + '</option>'; }).join('');
     var right = '<h4>Where can these workers go?</h4><div class="xact"><p>Nearby jobs that use the skills ' + esc(o.t.toLowerCase()) + ' already have, with the training that closes the gap. Bridges differ by state.</p>' +
-      '<div class="row"><select aria-label="State" data-bst><option value="">Choose a state</option>' + opts + '</select><a class="btn btn-dark" data-bgo="' + o.s + '" href="bridges.html' + (getSt() ? '?st=' + getSt() + '&o=' + o.s : '') + '">Career Bridge Finder →</a></div></div>';
+      '<div class="row"><select aria-label="State" data-bst><option value="">Choose a state</option>' + opts + '</select><a class="btn btn-dark" data-bgo="' + o.s + '" href="bridges.html' + (getSt() ? '?st=' + getSt() + '&o=' + o.s : '') + '">Career Bridge Finder →</a></div></div>' +
+      (OCCV[o.s] ? '<h4 style="margin-top:16px">What the job is made of</h4><div class="xact"><p>Every task in this job and what AI can do with it, then the work activities and skills built from those tasks.</p><a class="btn btn-dark" href="skills.html?o=' + encodeURIComponent(o.s) + '">Tasks, work activities and skills →</a></div>' : '');
     return '<div class="xgrid"><div>' + left + '</div><div>' + right + '</div></div>';
   }
   function progDetail(p) {

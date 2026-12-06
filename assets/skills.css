@@ -65,3 +65,15 @@
 .sk-tj{font-size:13.5px;min-width:150px}
 .sk-tj a{color:var(--blue)}
 @media (max-width:640px){.sk-tj{min-width:110px}}
+/* program page: pick a job */
+.sk-jobs{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px}
+.sk-job{display:grid;gap:6px;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);text-decoration:none}
+.sk-job b{font-size:15px;line-height:1.35}
+.sk-job span{font-size:13px;color:var(--ink-3)}
+.sk-job span .sk-bar{width:70px}
+a.sk-job:hover{border-color:var(--blue)}
+a.sk-job.on{border-color:var(--blue);box-shadow:inset 0 0 0 1px var(--blue);background:#EAF1F7}
+.sk-job.off{background:#F6F7F9;color:var(--ink-3)}
+.sk-jobhead{padding-bottom:0}
+.sk-jobhead h2{margin:4px 0 6px}
+.sk-jobhead a{color:var(--blue)}

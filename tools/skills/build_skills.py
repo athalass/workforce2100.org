@@ -107,7 +107,8 @@ for (c4, lv), (w, n) in fam.items():
         return [[TXT.get((r.soc6, r.task_id), ''), OCC.get(r.soc6, r.soc6)] for r in x.itertuples()]
     key = c4 + '|' + lv
     res[key] = dict(t=TITLE.get(c4, c4), lv=lv, n=int(n), ai=r2(ai), type=CT.get(c4[:2], 'O') if ai >= .5 else None,
-        occ=[[OCC.get(s, s), r2(v)] + ([s] if s in HAVE else []) for s, v in w.sort_values(ascending=False).head(5).items()],
+        # jobs graduates go into: up to 12, those with at least 1% of graduates (at least the top 5)
+        occ=[[OCC.get(s, s), r2(v)] + ([s] if s in HAVE else []) for i, (s, v) in enumerate(w.sort_values(ascending=False).head(12).items()) if i < 5 or v >= 0.01],
         skills=skills, acts=acts[:18], tai=tops('g_ai'), tcore=tops('g_core'))
 LA = {lv: v[0] / v[1] for lv, v in lvlavg.items()}
 for key, r in res.items():

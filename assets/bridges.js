@@ -15,6 +15,9 @@
   function short(t) { return t.replace(/, Except .*$/, '').replace(/, All Other$/, ' (other)'); }
   function cls(x) { return x == null ? '' : x < 0 ? 'neg' : 'pos'; }
   function get(u) { return fetch(u + '?v=' + V).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }); }
+  // occupations with a tasks / work activities / skills view (skills.html?o=); redraw when it arrives
+  var OCCV = {};
+  fetch('data/occupations/index.json').then(function (r) { return r.json(); }).then(function (d) { d.forEach(function (x) { OCCV[x[0]] = 1; }); if (CUR) show(CUR); }).catch(function () {});
   function O(s) { var o = D.occ[s]; return o && { soc: s, t: o[0], grp: o[1], jobs: o[2], wage: o[3], ai: o[4], chg: o[5], slow: o[6], pays: o[7], out: o[8], br: o[9], weak: o[10] || 0 }; }
 
   // ---------- state and search ----------
@@ -87,7 +90,9 @@
       '<div class="bf-kpis">' + kpi(K(o.jobs), 'jobs in ' + esc(D.nm) + ' today') +
       kpi(SP(o.chg), 'expected change to 2035', SP(o.slow) + ' if the recovery is slow', cls(o.chg)) +
       kpi(P(o.ai), 'of the work AI can take on by 2035') + kpi($$(o.wage), 'median wage in ' + esc(D.nm)) + '</div>' +
-      '<p class="bf-tip">' + TIP[role.value] + '</p></div></section>';
+      '<p class="bf-tip">' + TIP[role.value] + '</p>' +
+      (OCCV[o.soc] ? '<p class="bf-occlink"><a href="skills.html?o=' + encodeURIComponent(o.soc) + '">See the tasks, work activities and skills of this job, and what AI can do with each →</a></p>' : '') +
+      '</div></section>';
 
     if (o.br.length) {
       h += '<section class="bf-sec bf-tint"><div class="wrap"><h2>Your ' + (o.br.length === 3 ? 'three ' : o.br.length === 2 ? 'two ' : '') + 'closest bridge' + (o.br.length > 1 ? 's' : '') + '</h2>' +

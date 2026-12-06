@@ -72,3 +72,4 @@
 @media (max-width:980px){.bf-cards{grid-template-columns:1fr}.bf-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:760px){.bf-form{grid-template-columns:1fr}.bf-flow{grid-template-columns:1fr}.bf-notes-grid{grid-template-columns:1fr}}
 @media print{.bf-form,.bf-try,.bf-dl,.site-header,.site-footer{display:none!important}.bf-cards{grid-template-columns:repeat(3,1fr)}}
+.bf-occlink{margin:12px 0 0;font-size:15px}.bf-occlink a{color:var(--blue);font-weight:600}

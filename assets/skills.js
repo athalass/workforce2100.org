@@ -2,7 +2,7 @@
    Data: data/skills/index.json, data/skills/{CIP2}.json, data/occupations/index.json and data/occupations/{SOC2}.json
    (tools/skills/build_skills.py). ?p=<CIP4|level> shows a program; ?o=<SOC>[&from=<CIP4|level>] shows an occupation. */
 (function () {
-  var V = '20261205';
+  var V = '20261205b';
   var $ = function (id) { return document.getElementById(id); };
   var q = $('sk-q'), list = $('sk-list'), root = $('sk-root'), tryp = $('sk-try');
   var IX = null, OX = [], LV = {}, CACHE = {}, OCACHE = {}, CUR = null;
@@ -157,25 +157,25 @@
       (r.type ? '<p class="bf-tip"><b>' + TYPES[r.type][0] + '.</b> ' + TYPES[r.type][1] + ' ' + TYPES[r.type][2] + '</p>' : '') +
       '</div></section>';
 
-    h += fit(['Examples below the skills table', '“What graduates do” table', '“The skills behind this program” table'], 'The AI estimate is made task by task. Work activities and skills are built from the tasks, using O*NET\'s own links, and then weighted by the jobs this program\'s graduates go into.');
-    h += '<section class="bf-sec bf-tint"><div class="wrap"><h2>What graduates do, and what AI can take on</h2><p class="lead-in">Step 2: built from the tasks, grouped into O*NET\'s 41 work activities.</p>' +
+    h += fit(['“Examples of the tasks” section', '“What graduates do” table', '“The skills behind this program” table'], 'The AI estimate is made task by task. Work activities and skills are built from the tasks, using O*NET\'s own links, and then weighted by the jobs this program\'s graduates go into.');
+    h += '<section class="bf-sec bf-tint"><div class="wrap"><h2>Examples of the tasks behind these numbers</h2><p class="lead-in">Step 1: the six tasks with the most graduate time in each group. Click a job under “Where graduates work” for all of its tasks.</p>' +
+      '<div class="sk-tasks"><div><h3>Tasks AI can take on <span class="muted">(graduates direct and check)</span></h3><ul>' + r.tai.map(function (t) { return '<li>' + esc(t[0]) + ' <span class="muted">· ' + esc(t[1]) + '</span></li>'; }).join('') + '</ul></div>' +
+      '<div><h3>Human-core tasks <span class="muted">(stay with people)</span></h3><ul>' + r.tcore.map(function (t) { return '<li>' + esc(t[0]) + ' <span class="muted">· ' + esc(t[1]) + '</span></li>'; }).join('') + '</ul></div></div>' + '</div></section>';
+    h += '<section class="bf-sec"><div class="wrap"><h2>What graduates do, and what AI can take on</h2><p class="lead-in">Step 2: the tasks, grouped into O*NET\'s 41 work activities.</p>' +
       '<p class="intro">The work activities that take the most of graduates\' task time (O*NET), with the share of each that AI can take on.</p>' +
       '<div class="sk-legend">' + GROUPS.map(function (g) { return '<span><i style="background:' + g[3] + '"></i><b>' + g[1] + '.</b> ' + g[2] + '</span>'; }).join('') + '</div>' +
       '<div class="tscroll"><table class="pf-table sk-table"><thead><tr><th>Work activity</th><th>Share of task time</th><th>Share AI can take on</th><th>What it means</th></tr></thead><tbody>' +
       acts.map(function (a) { var g = GROUPS[grp(a[2])]; return '<tr><td><b>' + esc(a[0]) + '</b></td><td class="sk-num">' + bar(a[3], acts[0][3], '#9DB3C6') + P(a[3]) + '</td><td class="sk-num">' + bar(a[2], 1, g[3]) + P(a[2]) + '</td><td><span class="sk-tag" style="color:' + g[3] + ';border-color:' + g[3] + '">' + g[1] + '</span></td></tr>'; }).join('') +
       '</tbody></table></div></div></section>';
 
-    h += '<section class="bf-sec"><div class="wrap"><h2>The skills behind this program</h2><p class="lead-in">Step 3: each skill takes its share from the work activities it is used in.</p>' +
+    h += '<section class="bf-sec bf-tint"><div class="wrap"><h2>The skills behind this program</h2><p class="lead-in">Step 3: each skill takes its share from the work activities it is used in.</p>' +
       '<p class="intro">The skills the program\'s jobs rate as important (O*NET, 3 or higher on a 1–5 scale). The second column is the share of the work activities linked to each skill that AI can take on. Skills are used across many activities, so read it as a guide, not a verdict: judgment, for example, still decides whether AI\'s work is right.</p>' +
       '<div class="tscroll"><table class="pf-table sk-table"><thead><tr><th>Skill</th><th>Importance</th><th>Share of related work AI can take on</th></tr></thead><tbody>' +
       sk.map(function (s) { var g = GROUPS[grp(s[2])]; return '<tr><td><b>' + esc(s[0]) + '</b></td><td class="sk-num">' + bar(s[1], 5, '#5D88AC') + s[1].toFixed(1) + '</td><td class="sk-num">' + bar(s[2], 1, g[3]) + P(s[2]) + '</td></tr>'; }).join('') +
       '</tbody></table></div>' +
-      '<h3 class="sk-tasks-h">Examples of the tasks behind these numbers</h3><p class="lead-in">Step 1: the six tasks with the most graduate time in each group. Click a job under “Where graduates work” for all of its tasks.</p>' +
-      '<div class="sk-tasks"><div><h3>Tasks AI can take on <span class="muted">(graduates direct and check)</span></h3><ul>' + r.tai.map(function (t) { return '<li>' + esc(t[0]) + ' <span class="muted">· ' + esc(t[1]) + '</span></li>'; }).join('') + '</ul></div>' +
-      '<div><h3>Human-core tasks <span class="muted">(stay with people)</span></h3><ul>' + r.tcore.map(function (t) { return '<li>' + esc(t[0]) + ' <span class="muted">· ' + esc(t[1]) + '</span></li>'; }).join('') + '</ul></div></div>' +
       '</div></section>';
 
-    h += '<section class="bf-sec bf-tint"><div class="wrap"><h2>A curriculum review in four steps</h2><ol class="sk-steps">' +
+    h += '<section class="bf-sec"><div class="wrap"><h2>A curriculum review in four steps</h2><ol class="sk-steps">' +
       '<li><b>Protect.</b> Map where the program teaches the skills that stay with people, and add practice with real stakes: clinicals, labs, field work, client projects.</li>' +
       '<li><b>Teach checking.</b> For the shared skills, have students do the work with AI and grade how well they check and correct its output, not only the final product.</li>' +
       '<li><b>Rebalance.</b> Where AI takes on most of the work, cut drill on doing it by hand and teach students to set up the task, direct AI and verify the result.</li>' +

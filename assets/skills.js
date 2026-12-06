@@ -2,7 +2,7 @@
    Data: data/skills/index.json, data/skills/{CIP2}.json, data/occupations/index.json and data/occupations/{SOC2}.json
    (tools/skills/build_skills.py). ?p=<CIP4|level> shows a program; ?o=<SOC>[&from=<CIP4|level>] shows an occupation. */
 (function () {
-  var V = '20261205f';
+  var V = '20261205g';
   var $ = function (id) { return document.getElementById(id); };
   var q = $('sk-q'), list = $('sk-list'), root = $('sk-root'), tryp = $('sk-try');
   var IX = null, OX = [], OXP = null, LV = {}, CACHE = {}, OCACHE = {}, CUR = null;
@@ -49,6 +49,15 @@
   document.addEventListener('click', function (e) { if (!e.target.closest('.bf-occ')) list.hidden = true; });
   $('sk-form').addEventListener('submit', function (e) { e.preventDefault(); var a = list.querySelector('a[data-k],a[data-o]'); if (!a) return; if (a.dataset.o) pickOcc(a.dataset.o, null); else pick(a.dataset.k); });
   root.addEventListener('click', function (e) {
+    var tb = e.target.closest('#sk-tall');
+    if (tb) {
+      var open = tb.getAttribute('aria-expanded') !== 'true';
+      [].forEach.call(root.querySelectorAll('tr.sk-more'), function (tr) { tr.hidden = !open; });
+      tb.setAttribute('aria-expanded', open ? 'true' : 'false');
+      tb.textContent = open ? 'Show the top 10 only' : 'Show all ' + root.querySelectorAll('.sk-ttable tbody tr').length + ' tasks';
+      if (!open) tb.closest('section').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      return;
+    }
     if (e.target.closest('#sk-csv')) { e.preventDefault(); csv(); return; }
     var o = e.target.closest('a[data-occ]'); if (o) { e.preventDefault(); pickOcc(o.dataset.occ, o.dataset.from || null); return; }
     var b = e.target.closest('a[data-back]'); if (b) { e.preventDefault(); pick(b.dataset.back, b.dataset.j); }
@@ -109,13 +118,15 @@
       '<div class="bf-kpi"><b>' + P(r.ai) + '</b><span>of the work time in this job AI can take on</span></div>' +
       '<div class="bf-kpi"><b style="color:#2E7D50">' + P(r.core) + '</b><span>of the work time stays with people</span></div>' +
       '</div></div></section>';
-    h += fit(['Step 1 below: all ' + r.tasks.length + ' tasks', 'Step 2: work activities', 'Step 3: skills'], 'The AI estimate is made task by task for this job. Its work activities and skills are built from its tasks, using O*NET\'s own links.');
+    h += fit(['Step 1 below: the job\'s ' + r.tasks.length + ' tasks', 'Step 2: work activities', 'Step 3: skills'], 'The AI estimate is made task by task for this job. Its work activities and skills are built from its tasks, using O*NET\'s own links.');
     h += '<section class="bf-sec bf-tint"><div class="wrap"><h2>Step 1. Tasks: ' + esc(r.t) + '</h2>' +
-      '<p class="intro">Every O*NET task for this job, with its share of the work time (core tasks count twice as much as supplemental ones) and what AI can do with it.</p>' +
+      '<p class="intro">The O*NET tasks for this job, largest first, with each task\'s share of the work time (core tasks count twice as much as supplemental ones) and what AI can do with it.</p>' +
       '<div class="sk-legend sk-legend4">' + TCLS.map(function (c, i) { return '<span><i style="background:' + c[2] + '"></i><b>' + c[0] + '</b> (' + cnt[i] + (cnt[i] === 1 ? ' task, ' : ' tasks, ') + Ps(tim[i]) + ' of time). ' + c[1] + '</span>'; }).join('') + '</div>' +
       '<div class="tscroll"><table class="pf-table sk-table sk-ttable"><thead><tr><th>Task</th><th>Share of work time</th><th>What AI can do</th></tr></thead><tbody>' +
-      r.tasks.map(function (t) { var c = TCLS[tcls(t)]; return '<tr><td>' + esc(t[0] || '(task text not available)') + (t[4] === 'S' ? ' <span class="muted">· supplemental</span>' : '') + '</td><td class="sk-num">' + bar(t[1], r.tasks[0][1], '#9DB3C6') + (t[1] >= 0.005 ? P(t[1]) : '<1%') + '</td><td><span class="sk-tag" style="color:' + c[2] + ';border-color:' + c[2] + '">' + c[0] + '</span></td></tr>'; }).join('') +
-      '</tbody></table></div></div></section>';
+      r.tasks.map(function (t, i) { var c = TCLS[tcls(t)]; return '<tr' + (i >= 10 ? ' class="sk-more" hidden' : '') + '><td>' + esc(t[0] || '(task text not available)') + (t[4] === 'S' ? ' <span class="muted">· supplemental</span>' : '') + '</td><td class="sk-num">' + bar(t[1], r.tasks[0][1], '#9DB3C6') + (t[1] >= 0.005 ? P(t[1]) : '<1%') + '</td><td><span class="sk-tag" style="color:' + c[2] + ';border-color:' + c[2] + '">' + c[0] + '</span></td></tr>'; }).join('') +
+      '</tbody></table></div>' +
+      (r.tasks.length > 10 ? '<p class="bf-dl"><button type="button" class="pf-btn" id="sk-tall" aria-expanded="false">Show all ' + r.tasks.length + ' tasks</button></p>' : '') +
+      '</div></section>';
     h += '<section class="bf-sec"><div class="wrap"><h2>Step 2. Work activities: ' + esc(r.t) + '</h2>' +
       '<p class="intro">The tasks in Step 1, grouped into O*NET\'s general work activities. Share of work time adds up the tasks in each activity; the AI share is the part of that time in tasks AI can take on.</p>' +
       actsTable(r.acts.filter(function (a) { return a[3] >= 0.01; })) + '</div></section>';

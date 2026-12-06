@@ -2,7 +2,7 @@
    Data: data/skills/index.json, data/skills/{CIP2}.json, data/occupations/index.json and data/occupations/{SOC2}.json
    (tools/skills/build_skills.py). ?p=<CIP4|level> shows a program; ?o=<SOC>[&from=<CIP4|level>] shows an occupation. */
 (function () {
-  var V = '20261205c';
+  var V = '20261205d';
   var $ = function (id) { return document.getElementById(id); };
   var q = $('sk-q'), list = $('sk-list'), root = $('sk-root'), tryp = $('sk-try');
   var IX = null, OX = [], LV = {}, CACHE = {}, OCACHE = {}, CUR = null;
@@ -214,7 +214,7 @@
     var Ps = function (x) { return x > 0 && x < 0.005 ? '<1%' : P(x); };
     var sel = rows.filter(function (x) { return (TF.c < 0 || x.c === TF.c) && (!TF.o || x.j === TF.o); });
     var shown = TF.all ? sel : sel.slice(0, 25), mx = sel.length ? sel[0].w : 1;
-    box.innerHTML = '<p class="intro">' + rows.length + ' tasks from the ' + jobs.length + ' main jobs, which take ' + P(r._cov) + ' of graduates. Each task\'s share is its share of the job\'s work time (core tasks count twice as much as supplemental ones) times the share of graduates in that job.</p>' +
+    box.innerHTML = '<p class="intro">' + rows.length + ' tasks from ' + (jobs.length === 1 ? 'the main job, which takes ' : 'the ' + jobs.length + ' main jobs, which take ') + P(r._cov) + ' of graduates. Each task\'s share is its share of the job\'s work time (core tasks count twice as much as supplemental ones) times the share of graduates in that job.</p>' +
       '<div class="sk-tfilter" role="group" aria-label="Filter tasks by what AI can do">' +
       '<button type="button" data-c="-1" class="' + (TF.c < 0 ? 'on' : '') + '">All tasks <span>' + inJob.length + '</span></button>' +
       TCLS.map(function (c, i) { return '<button type="button" data-c="' + i + '" class="' + (TF.c === i ? 'on' : '') + '" style="--c:' + c[2] + '"' + (cnt[i] ? '' : ' disabled') + '><i></i>' + c[0] + ' <span>' + cnt[i] + ' tasks · ' + Ps(tim[i]) + ' of time' + (TF.o ? ' in this job' : '') + '</span></button>'; }).join('') +

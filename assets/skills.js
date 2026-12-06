@@ -2,7 +2,7 @@
    Data: data/skills/index.json, data/skills/{CIP2}.json, data/occupations/index.json and data/occupations/{SOC2}.json
    (tools/skills/build_skills.py). ?p=<CIP4|level> shows a program; ?o=<SOC>[&from=<CIP4|level>] shows an occupation. */
 (function () {
-  var V = '20261205e';
+  var V = '20261205f';
   var $ = function (id) { return document.getElementById(id); };
   var q = $('sk-q'), list = $('sk-list'), root = $('sk-root'), tryp = $('sk-try');
   var IX = null, OX = [], OXP = null, LV = {}, CACHE = {}, OCACHE = {}, CUR = null;
@@ -132,9 +132,10 @@
     $('sk-eyebrow').textContent = 'Explore the data · Occupation view';
     $('sk-h1').textContent = r.t;
     $('sk-lede').innerHTML = 'Occupation ' + esc(o) + ' · ' + r.tasks.length + ' O*NET tasks. Its tasks, the work activities they make up and the skills behind them, and what AI is likely to take on, according to our model and today\'s data.' +
-      (from ? ' <a href="?p=' + encodeURIComponent(from) + '&j=' + encodeURIComponent(o) + '" data-back="' + esc(from) + '" data-j="' + esc(o) + '">← Back to ' + esc(fromT || 'the program') + '</a>' : '');
-    CUR = { kind: 'occ', o: o, r: r };
-    root.innerHTML = occBody(o, r);
+      (from ? ' <a href="?p=' + encodeURIComponent(from) + '" data-back="' + esc(from) + '">← Back to ' + esc(fromT || 'the program') + '</a>' : '');
+    CUR = { kind: 'occ', o: o, r: r, from: fromT };
+    root.innerHTML = occBody(o, r) + '<section class="bf-sec"><div class="wrap"><p class="bf-dl"><a class="pf-btn" href="#" id="sk-csv">Download this job\'s tasks, work activities and skills (CSV)</a>' +
+      (from ? ' <a class="pf-btn" href="?p=' + encodeURIComponent(from) + '" data-back="' + esc(from) + '">← Back to ' + esc(fromT || 'the program') + '</a>' : '') + '</p></div></section>';
   }
 
   function show(k, j) {
@@ -142,66 +143,32 @@
     Promise.all([CACHE[c2] ? Promise.resolve(CACHE[c2]) : get('data/skills/' + c2 + '.json').then(function (d) { CACHE[c2] = d; return d; }), OXP]).then(function (res) {
       var d = res[0], r = d[k];
       if (!r) { root.innerHTML = '<div class="wrap bf-empty">We do not have a skills view for this program. Try searching for a related program.</div>'; return; }
-      r.key = k; render(r, j);
+      r.key = k; if (j && r.occ.some(function (o) { return o[2] === j; })) { history.replaceState(null, '', location.pathname + '?o=' + encodeURIComponent(j) + '&from=' + encodeURIComponent(k)); showOcc(j, k); } else render(r);
     }).catch(function () { root.innerHTML = '<div class="wrap bf-empty">Sorry, the data could not be loaded.</div>'; });
   }
 
   function bar(v, max, col) { return '<span class="sk-bar"><i style="width:' + Math.max(2, Math.min(100, v / max * 100)).toFixed(0) + '%;background:' + col + '"></i></span>'; }
 
-  // Program page: pick one of the jobs graduates go into; everything below is for that job only
-  function render(r, j) {
-    document.title = r.t + ' (' + r.lv + '): tasks, work activities and skills by job — Workforce 2100';
-    $('sk-eyebrow').textContent = 'Explore the data · Program skills view';
+  // Program page: only the jobs graduates go into; each opens its occupation view (tasks, work activities, skills)
+  function render(r) {
+    document.title = r.t + ' (' + r.lv + '): jobs graduates go into — Workforce 2100';
+    $('sk-eyebrow').textContent = 'Explore the data · Program';
     $('sk-h1').textContent = r.t;
-    $('sk-lede').innerHTML = esc(r.lv) + ' programs nationally · ' + N(r.n) + ' graduates a year (IPEDS 2023–24). Pick a job graduates go into to see its tasks, then its work activities, then its skills, and what AI is likely to take on in each, according to our model and today\'s data.';
+    $('sk-lede').innerHTML = esc(r.lv) + ' programs nationally · ' + N(r.n) + ' graduates a year (IPEDS 2023–24). The jobs graduates of this program go into. Open a job to see its tasks, its work activities and its skills, and what AI is likely to take on in each, according to our model and today\'s data.';
     var aiOf = {}; OX.forEach(function (x) { aiOf[x[0]] = x[2]; });
     var jobs = r.occ, cov = jobs.reduce(function (a, o) { return a + o[1]; }, 0);
-    var first = jobs.filter(function (o) { return o[2]; })[0];
-    if (!j || !jobs.some(function (o) { return o[2] === j; })) j = first ? first[2] : null;
-    var h = '<section class="bf-sec"><div class="wrap"><h2>Jobs graduates go into</h2>' +
-      '<p class="intro">The ' + jobs.length + ' most common jobs for graduates of this program, with the share of graduates in each' + (cov < 0.9 ? '. Together they take ' + P(cov) + ' of graduates; the rest are spread across many other jobs' : '') + '. Pick one.</p>' +
+    CUR = null;
+    root.innerHTML = '<section class="bf-sec"><div class="wrap"><h2>Jobs graduates go into</h2>' +
+      '<p class="intro">The ' + jobs.length + ' most common jobs for graduates of this program, with the share of graduates in each' + (cov < 0.9 ? '. Together they take ' + P(cov) + ' of graduates; the rest are spread across many other jobs' : '') + '.</p>' +
       '<div class="sk-jobs" role="list">' + jobs.map(function (o) {
-        var on = o[2] && o[2] === j;
-        return o[2] ? '<a role="listitem" class="sk-job' + (on ? ' on' : '') + '" href="?p=' + encodeURIComponent(r.key) + '&j=' + encodeURIComponent(o[2]) + '" data-j="' + o[2] + '"' + (on ? ' aria-current="true"' : '') + '><b>' + esc(o[0]) + '</b><span>' + bar(o[1], jobs[0][1], '#9DB3C6') + P(o[1]) + ' of graduates' + (aiOf[o[2]] != null ? ' · AI can take on ' + P(aiOf[o[2]]) + ' of the work' : '') + '</span></a>'
+        return o[2] ? '<a role="listitem" class="sk-job" href="?o=' + encodeURIComponent(o[2]) + '&from=' + encodeURIComponent(r.key) + '" data-occ="' + o[2] + '" data-from="' + esc(r.key) + '"><b>' + esc(o[0]) + ' →</b><span>' + bar(o[1], jobs[0][1], '#9DB3C6') + P(o[1]) + ' of graduates' + (aiOf[o[2]] != null ? ' · AI can take on ' + P(aiOf[o[2]]) + ' of the work' : '') + '</span></a>'
           : '<div role="listitem" class="sk-job off"><b>' + esc(o[0]) + '</b><span>' + bar(o[1], jobs[0][1], '#C9D2DB') + P(o[1]) + ' of graduates · no O*NET task list for this combined job code</span></div>';
-      }).join('') + '</div></div></section>' +
-      '<div id="sk-job"></div>' +
-      '<section class="bf-sec"><div class="wrap"><h2>A curriculum review in four steps</h2><ol class="sk-steps">' +
-      '<li><b>Protect.</b> For each main job, map where the program teaches the tasks and skills that stay with people, and add practice with real stakes: clinicals, labs, field work, client projects.</li>' +
-      '<li><b>Teach checking.</b> Where AI can take on most of a task, have students do it with AI and grade how well they check and correct its output, not only the final product.</li>' +
-      '<li><b>Rebalance.</b> Where AI takes on the whole task, cut drill on doing it by hand and teach students to set up the task, direct AI and verify the result.</li>' +
-      '<li><b>Ask employers.</b> Bring the task list to the advisory board: which tasks are already shifting to AI locally, and what new hires are expected to check and own.</li>' +
-      '</ol><p class="bf-dl"><a class="pf-btn" href="#" id="sk-csv">Download this job\'s tasks, work activities and skills (CSV)</a></p></div></section>';
-    root.innerHTML = h;
-    CUR = { kind: 'prog', p: r, o: j, r: null };
-    if (j) showJob(r, j); else $('sk-job').innerHTML = '<div class="wrap bf-empty">None of these jobs has an O*NET task list.</div>';
+      }).join('') + '</div></div></section>';
   }
-
-  function showJob(p, j) {
-    var box = $('sk-job'); box.innerHTML = '<div class="wrap"><p class="muted">Loading…</p></div>';
-    var c2 = j.slice(0, 2);
-    (OCACHE[c2] ? Promise.resolve(OCACHE[c2]) : get('data/occupations/' + c2 + '.json').then(function (d) { OCACHE[c2] = d; return d; })).then(function (d) {
-      var r = d[j]; if (!r) { box.innerHTML = '<div class="wrap bf-empty">We do not have a view for this job.</div>'; return; }
-      if (!CUR || CUR.p !== p) return;
-      CUR.o = j; CUR.r = r;
-      var o = p.occ.filter(function (x) { return x[2] === j; })[0];
-      box.innerHTML = '<section class="bf-sec sk-jobhead"><div class="wrap"><p class="eyebrow">Selected job · ' + P(o ? o[1] : 0) + ' of graduates</p><h2>' + esc(r.t) + '</h2>' +
-        '<p class="muted"><a href="?o=' + encodeURIComponent(j) + '&from=' + encodeURIComponent(p.key) + '" data-occ="' + j + '" data-from="' + esc(p.key) + '">Open this job on its own page</a></p></div></section>' + occBody(j, r);
-    }).catch(function () { box.innerHTML = '<div class="wrap bf-empty">Sorry, the data could not be loaded.</div>'; });
-  }
-
-  root.addEventListener('click', function (e) {
-    var a = e.target.closest('a.sk-job[data-j]'); if (!a || !CUR || CUR.kind !== 'prog') return;
-    e.preventDefault();
-    [].forEach.call(root.querySelectorAll('.sk-job'), function (x) { x.classList.toggle('on', x === a); if (x === a) x.setAttribute('aria-current', 'true'); else x.removeAttribute('aria-current'); });
-    history.replaceState(null, '', location.pathname + '?p=' + encodeURIComponent(CUR.p.key) + '&j=' + encodeURIComponent(a.dataset.j));
-    showJob(CUR.p, a.dataset.j);
-    var t = $('sk-job'); if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  });
 
   function csv() {
     if (!CUR || !CUR.r) return;
-    var r = CUR.r, o = CUR.o, P2 = CUR.p ? CUR.p.t + ' (' + CUR.p.lv + ')' : '';
+    var r = CUR.r, o = CUR.o, P2 = CUR.from || '';
     var rows = [['program', 'occupation', 'soc', 'kind', 'name', 'importance_1_to_5', 'share_of_work_time', 'share_ai_can_take_on', 'group']];
     r.tasks.forEach(function (t) { rows.push([P2, r.t, o, 'task' + (t[4] === 'S' ? ' (supplemental)' : ''), t[0], '', t[1], '', TCLS[tcls(t)][0]]); });
     r.acts.forEach(function (a) { rows.push([P2, r.t, o, 'work activity', a[0], a[1] == null ? '' : a[1], a[3], a[2], GROUPS[grp(a[2])][1]]); });

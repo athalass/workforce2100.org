@@ -81,3 +81,8 @@ a.sk-job.on{border-color:var(--blue);box-shadow:inset 0 0 0 1px var(--blue);back
 .fit-side{border-style:dashed;background:#FBFCFD}
 .fit-side .fit-num{background:#fff;color:var(--blue);border:2px solid var(--blue);font-size:18px}
 @media (max-width:820px){.fit-link span{width:0;height:28px;border-top:0;border-left:2px dashed #9AA8B5;margin:0 4px}}
+.sk-src{margin-top:22px;max-width:900px}
+.sk-src h3{font-size:16px;margin:0 0 6px}
+.sk-src p{font-size:14px;line-height:1.55;color:var(--ink-2);margin:0 0 8px}
+.sk-limits{font-size:13.5px;line-height:1.55;color:var(--ink-3);max-width:900px}
+.sk-limits a{color:var(--blue)}

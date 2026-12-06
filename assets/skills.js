@@ -2,7 +2,7 @@
    Data: data/skills/index.json, data/skills/{CIP2}.json, data/occupations/index.json and data/occupations/{SOC2}.json
    (tools/skills/build_skills.py). ?p=<CIP4|level> shows a program; ?o=<SOC>[&from=<CIP4|level>] shows an occupation. */
 (function () {
-  var V = '20261206';
+  var V = '20261206c';
   var $ = function (id) { return document.getElementById(id); };
   var q = $('sk-q'), list = $('sk-list'), root = $('sk-root'), tryp = $('sk-try');
   var IX = null, OX = [], OXP = null, LV = {}, CACHE = {}, OCACHE = {}, CUR = null;
@@ -146,7 +146,7 @@
     $('sk-lede').innerHTML = 'Occupation ' + esc(o) + ' · ' + r.tasks.length + ' O*NET tasks. Its tasks, the work activities they make up and the skills behind them, and what AI is likely to take on, according to our model and today\'s data.' +
       (from ? ' <a href="?p=' + encodeURIComponent(from) + '" data-back="' + esc(from) + '">← Back to ' + esc(fromT || 'the program') + '</a>' : '');
     CUR = { kind: 'occ', o: o, r: r, from: fromT };
-    root.innerHTML = occBody(o, r) + '<section class="bf-sec"><div class="wrap"><p class="bf-dl"><a class="pf-btn" href="#" id="sk-csv">Download this job\'s tasks, work activities and skills (CSV)</a>' +
+    root.innerHTML = occBody(o, r) + '<section class="bf-sec"><div class="wrap">' + '<p class="sk-limits"><b>Limits.</b> National figures; a college\'s own graduates and local jobs can differ. Estimates from our model and today\'s data, not predictions or advice. Robots and other physical automation are not yet included, and we do not yet track agentic AI. <a href="methods.html">How the numbers are built →</a></p>' + '<p class="bf-dl"><a class="pf-btn" href="#" id="sk-csv">Download this job\'s tasks, work activities and skills (CSV)</a>' +
       (from ? ' <a class="pf-btn" href="?p=' + encodeURIComponent(from) + '" data-back="' + esc(from) + '">← Back to ' + esc(fromT || 'the program') + '</a>' : '') + '</p></div></section>';
   }
 
@@ -175,7 +175,9 @@
       '<div class="sk-jobs" role="list">' + jobs.map(function (o) {
         return o[2] ? '<a role="listitem" class="sk-job" href="?o=' + encodeURIComponent(o[2]) + '&from=' + encodeURIComponent(r.key) + '" data-occ="' + o[2] + '" data-from="' + esc(r.key) + '"><b>' + esc(o[0]) + ' →</b><span>' + bar(o[1], jobs[0][1], '#9DB3C6') + P(o[1]) + ' of graduates' + (aiOf[o[2]] != null ? ' · AI can take on ' + P(aiOf[o[2]]) + ' of the work' : '') + '</span></a>'
           : '<div role="listitem" class="sk-job off"><b>' + esc(o[0]) + '</b><span>' + bar(o[1], jobs[0][1], '#C9D2DB') + P(o[1]) + ' of graduates · no O*NET task list for this combined job code</span></div>';
-      }).join('') + '</div></div></section>';
+      }).join('') + '</div>' +
+      '<div class="sk-src"><h3>Where these jobs come from</h3><p>' + (/Bachelor|Graduate/.test(r.lv) ? 'For bachelor\'s and graduate awards: the jobs held by recent graduates with this field of degree, from the Census Bureau\'s American Community Survey (2024).' : 'For certificates and associate degrees: the jobs the federal program-to-occupation crosswalk (NCES CIP–SOC) links to this program, weighted by how many people work in each.') +
+      ' These are the same links used for the program tiers on Work 2035.' + (jobs.some(function (o) { return !o[2]; }) ? ' Greyed-out jobs are combined federal codes with no O*NET task list, so they cannot be opened.' : '') + '</p>' + '<p class="sk-limits"><b>Limits.</b> National figures; a college\'s own graduates and local jobs can differ. Estimates from our model and today\'s data, not predictions or advice. Robots and other physical automation are not yet included, and we do not yet track agentic AI. <a href="methods.html">How the numbers are built →</a></p>' + '</div></div></section>';
   }
 
   function csv() {

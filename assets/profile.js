@@ -64,13 +64,14 @@
 
   // curriculum change: levels and High-program types (draft, Nov 2026)
   var CTYPE = {};
-  [['B', '11 14 15 27 40 26 04 10 41 47 46 49 29'], ['A', '52 45 09 30 44 03 01 25'], ['H', '51 42 43 13 22 19'], ['O', '50 23 24 54 16 38 05 39 31 12']]
+  [['B', '11 14 15 27 40 26 04 10 41 29'], ['A', '52 45 09 30 44 03 01 25'], ['H', '51 42 43 13 22 19 31 46 47 48 49'], ['O', '50 23 24 54 16 38 05 39 12']]
     .forEach(function (g) { g[1].split(' ').forEach(function (c) { CTYPE[c] = g[0]; }); });
+  // Trades (46-49) sit with 'AI advises, people decide' until humanoid or physical AI reaches the job site.
   var TYPES = [
-    ['B', 'Builders', 'Computing, engineering, math and the sciences.', 'The work shifts toward specifying, testing and owning AI-built systems.', 'Curriculum can add writing precise specifications, testing and reviewing AI-generated work, and taking responsibility for systems once they run.'],
-    ['A', 'Analysts and managers', 'Business, accounting, social sciences, communication and public administration.', 'The human core becomes observing the work on site, putting new systems in place with staff, and training people.', 'Curriculum can add field observation, leading change with staff, and teaching others to work with AI.'],
-    ['H', 'High-consequence professions', 'Nursing and other health fields, counseling, criminal justice, education and law.', 'AI supports the work, but a person stays in charge of decisions with real consequences.', 'Curriculum can add checking AI recommendations against the case in front of you, documenting decisions, and knowing when to override.'],
-    ['O', 'Other High programs', 'Arts, design, humanities and similar fields.', 'AI can do much of the routine task time, but no single plan fits these fields.', 'The common thread still applies: directing AI, checking what it produces and owning the result.']
+    ['B', 'AI builds, people specify and verify', 'Computing, engineering, math and the sciences.', 'AI produces more of the code, designs and calculations. Graduates define what is needed, test it and answer for it once it runs.', 'Curriculum can add writing precise specifications, testing and reviewing AI-generated work, and taking responsibility for systems once they run.'],
+    ['A', 'AI analyzes, people act on it', 'Business, accounting, social sciences, communication and public administration.', 'AI takes on most of the reports, records and analysis. Graduates interpret the results, decide, and carry the change through with people.', 'Curriculum can add questioning AI analysis, turning results into decisions, leading change with staff, and teaching others to work with AI.'],
+    ['H', 'AI advises, people decide', 'Health, counseling, education, law, public safety, recreation and fitness, and the skilled trades.', 'AI informs the work. A person checks it against the case or the job in front of them and stays accountable for the decision.', 'Curriculum can add checking AI recommendations against the situation in front of you, documenting decisions, and knowing when to override.'],
+    ['O', 'AI drafts, people judge', 'Arts, design, humanities and liberal arts.', 'AI produces first drafts quickly. Graduates add judgment, voice and quality, and decide what is good enough.', 'Curriculum can add directing AI, critiquing and revising what it produces, and owning the final result.']
   ];
   function lvl(x) { return x >= 0.5 ? 'High' : x >= 0.3 ? 'Medium' : 'Lower'; }
   function curriculum(I, name) {
@@ -95,7 +96,7 @@
     TYPES.forEach(function (t) {
       var d = T[t[0]]; if (!d) return;
       d.ps.sort(function (a, b) { return b[2] - a[2]; });
-      h += '<div class="ct-card ct-' + t[0] + '"><h4>' + t[1] + '</h4><p class="ct-n"><b>' + n(d.g) + '</b> graduates in ' + d.ps.length + ' program' + (d.ps.length > 1 ? 's' : '') + '</p>' +
+      h += '<div class="ct-card ct-' + t[0] + '"><h4>' + t[1] + '</h4><p class="ct-fields">' + t[2] + '</p><p class="ct-n"><b>' + n(d.g) + '</b> graduates in ' + d.ps.length + ' program' + (d.ps.length > 1 ? 's' : '') + '</p>' +
         '<p class="ct-what">' + t[3] + '</p><p class="ct-cur">' + t[4] + '</p><ul>' +
         d.ps.slice(0, 5).map(function (p) { return '<li>' + esc(p[0]) + ' <span class="muted">· ' + esc(p[1]) + ' · ' + n(p[2]) + ' · AI ' + pct(p[8]) + '</span></li>'; }).join('') +
         (d.ps.length > 5 ? '<li class="muted">and ' + (d.ps.length - 5) + ' more</li>' : '') + '</ul></div>';
@@ -106,7 +107,7 @@
       '<li>For each of those jobs, we work out what share of graduates\' task-hours AI can do more cheaply than a worker. The cost counts AI errors, the time spent checking AI output, and how high the stakes are.</li>' +
       '<li>The program is then sorted into three levels.</li></ol>' +
       '<table class="pf-table" style="max-width:520px"><thead><tr><th>Level</th><th>Share of graduates\' task-hours where AI pays</th></tr></thead><tbody><tr><td>' + badge('High') + '</td><td>50% or more</td></tr><tr><td>' + badge('Medium') + '</td><td>30–50%</td></tr><tr><td>' + badge('Lower') + '</td><td>under 30%</td></tr></tbody></table>' +
-      '<p class="note">High programs are grouped into types by program family. The shares use national task data for each program family and level, so local programs may differ. Transfer-oriented programs are included here even though they get no demand group.</p></details>' +
+      '<p class="note">High programs are grouped into four types by program family; each is named for how the work changes. The skilled trades are grouped with \'AI advises, people decide\' because AI cannot yet do their physical work. The shares use national task data for each program family and level, so local programs may differ. Transfer-oriented programs are included here even though they get no demand group.</p></details>' +
       '</div></section>';
     return h;
   }

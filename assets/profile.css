@@ -132,6 +132,7 @@
 .ct-card{border:1px solid var(--line);border-top:4px solid #1F5F8B;border-radius:12px;padding:18px;background:#fff}
 .ct-card.ct-A{border-top-color:#3E8F5E}.ct-card.ct-H{border-top-color:#B5483B}.ct-card.ct-O{border-top-color:#9DB3C6}
 .ct-card h4{font-family:var(--serif);font-size:19px;margin:0 0 4px}
+.ct-fields{margin:0 0 8px;font-size:13px;color:var(--ink-2);font-style:italic}
 .ct-n{margin:0 0 10px;font-size:14px;color:var(--ink-2)}.ct-n b{color:var(--ink)}
 .ct-what{margin:0 0 8px;font-size:14.5px;line-height:1.5;color:var(--ink)}
 .ct-cur{margin:0 0 10px;font-size:14px;line-height:1.5;color:var(--ink-2)}

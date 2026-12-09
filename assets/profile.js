@@ -73,6 +73,13 @@
     ['H', 'AI advises, people decide', 'Health, counseling, education, law, public safety, recreation and fitness, and the skilled trades.', 'AI informs the work. A person checks it against the case or the job in front of them and stays accountable for the decision.', 'Curriculum can add checking AI recommendations against the situation in front of you, documenting decisions, and knowing when to override.'],
     ['O', 'AI drafts, people judge', 'Arts, design, humanities and liberal arts.', 'AI produces first drafts quickly. Graduates add judgment, voice and quality, and decide what is good enough.', 'Curriculum can add directing AI, critiquing and revising what it produces, and owning the final result.']
   ];
+  // AI fluency layer (Dec 2026): our recommendation, built on The AI Fluency Imperative; not a finding from the data.
+  var FLU = {
+    B: [["Boundary design", "Adversarial auditing"], "Students decide what to hand to AI and on what terms, then try to break what it produces: the bug, the wrong assumption, the test that should have failed.", "A client or industry project where students specify, accept and sign off on an AI-built system that someone else will use."],
+    A: [["Adversarial auditing", "Sign-off by consequence"], "Students audit AI analysis before using it: trace the figures to their sources and find the flawed assumption.", "An internship or client engagement where a recommendation built with AI goes to a real decision-maker under the student\u2019s name."],
+    H: [["Sign-off by consequence", "Judgment before capability"], "Students do the core judgment work first without AI (the assessment, the diagnosis, the repair call), then compare with AI and explain where they disagree.", "Clinical or field placements with graduated sign-off: the student\u2019s review grows with the stakes, under supervision."],
+    O: [["Judgment before capability", "Adversarial auditing"], "Students build their own voice and craft before using AI, then critique AI drafts against a standard they can defend.", "A portfolio, exhibition or client brief where the student chooses, revises and owns the final work."]
+  };
   function lvl(x) { return x >= 0.5 ? 'High' : x >= 0.3 ? 'Medium' : 'Lower'; }
   function curriculum(I, name) {
     var progs = I.p.filter(function (p) { return p[8] != null && p[8] > 0; });
@@ -93,16 +100,19 @@
       '<div class="legend"><span><i style="background:#1F5F8B"></i>High</span><span><i style="background:#5D88AC"></i>Medium</span><span><i style="background:#9DB3C6"></i>Lower</span></div>' +
       (rei && reiHi / rei >= 0.5 ? '<p class="callout" style="margin-top:18px"><b>What this suggests.</b> Most of ' + esc(name) + '\'s Reinvent programs need curriculum change more than enrollment change: demand for their graduates holds within 10%, yet ' + pct(reiHi / rei) + ' of their graduates are in programs where AI can do half or more of the task-hours.</p>' : '') +
       '<h3 class="h3" style="margin-top:26px">What changes in the High programs</h3>' +
-      '<p class="ct-intro">' + n(L.High) + ' graduates are in High programs: those where AI can do half or more of graduates\' task time. These are the same programs that sit above the AI line on the program map. Below, they are grouped by how the work is likely to change, with what AI takes on, what stays with the person, and what curriculum can add.</p><div class="ct-grid">';
+      '<p class="ct-intro">' + n(L.High) + ' graduates are in High programs: those where AI can do half or more of graduates\' task time. These are the same programs that sit above the AI line on the program map. Below, they are grouped by how the work is likely to change, with what AI takes on, what stays with the person, and what curriculum can add. Each card also shows where to focus AI fluency; that part is our recommendation, not a result from the data.</p><div class="ct-grid">';
     TYPES.forEach(function (t) {
       var d = T[t[0]]; if (!d) return;
       d.ps.sort(function (a, b) { return b[2] - a[2]; });
       h += '<div class="ct-card ct-' + t[0] + '"><h4>' + t[1] + '</h4><p class="ct-fields">' + t[2] + '</p><p class="ct-n"><b>' + n(d.g) + '</b> graduates in ' + d.ps.length + ' program' + (d.ps.length > 1 ? 's' : '') + '</p>' +
-        '<p class="ct-what">' + t[3] + '</p><p class="ct-cur">' + t[4] + '</p><ul>' +
+        '<p class="ct-what">' + t[3] + '</p><p class="ct-cur">' + t[4] + '</p>' +
+        '<div class="ct-flu"><p class="ct-flu-h">AI fluency: where to focus <span class="ct-rec">Our recommendation</span></p><p class="ct-pill">' + FLU[t[0]][0].map(function (x) { return '<span>' + x + '</span>'; }).join('') + '</p>' +
+        '<ol><li><b>In courses.</b> ' + FLU[t[0]][1] + '</li><li><b>Through real consequences.</b> ' + FLU[t[0]][2] + '</li></ol></div><ul>' +
         d.ps.slice(0, 5).map(function (p) { return '<li>' + esc(p[0]) + ' <span class="muted">· ' + esc(p[1]) + ' · ' + n(p[2]) + ' · AI ' + pct(p[8]) + '</span></li>'; }).join('') +
         (d.ps.length > 5 ? '<li class="muted">and ' + (d.ps.length - 5) + ' more</li>' : '') + '</ul></div>';
     });
     h += '</div>' +
+      '<p class="ct-flunote"><b>About the AI fluency recommendations.</b> These are our recommendations, not findings from the data. They apply the framework in <a href="https://papers.ssrn.com/abstract=7670658" target="_blank" rel="noopener"><em>The AI Fluency Imperative</em></a> (Thalassinidis &amp; Bowen, 2026): four pillars of fluency (boundary design, sign-off by consequence, adversarial auditing and judgment before capability) and two stages, in which coursework builds foundations and experiences with real consequences build judgment. Which pillars lead for each type is our judgment, based on how the work changes. To see where your college\'s AI program stands, take <a href="fluency-check.html">the Fluency Check</a>.</p>' +
       '<details class="ct-how"><summary>How the curriculum level is worked out</summary>' +
       '<ol><li>Each program is linked to the jobs its graduates go into, using the CIP-SOC crosswalk.</li>' +
       '<li>For each of those jobs, we work out what share of graduates\' task-hours AI can do more cheaply than a worker. The cost counts AI errors, the time spent checking AI output, and how high the stakes are.</li>' +

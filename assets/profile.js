@@ -1,6 +1,6 @@
 /* Free institution profile: renders one college from data/profiles/<ST>.json */
 (function () {
-  var V = '20261229';
+  var V = '20261229b';
   var root = document.getElementById('pf-root');
   var q = document.getElementById('pf-q');
   var list = document.getElementById('pf-list');
@@ -185,7 +185,7 @@
         '<p class="intro">The largest industries in the ' + (Z.indc > 1 ? Z.indc + ' ' + esc(S.name) + ' counties' : esc(S.name) + ' county') + ' of this commuting zone, how much of their work AI could take over by 2035 according to our model, and the growth BLS projects for each industry before AI.</p>' +
         '<div class="tscroll"><table class="pf-table"><thead><tr><th>Industry</th><th class="r">Jobs, average 2025Q3–2026Q2</th><th class="r">Share of local jobs</th><th class="r">Work AI could take over by 2035</th><th class="r">BLS projected growth, 2025–35</th></tr></thead><tbody>' +
         Z.ind.map(function (g) { return '<tr><td>' + esc(g[0]) + '</td><td class="r">' + n(g[1]) + '</td><td class="r">' + pct(g[2]) + '</td><td class="r">' + pct(g[3]) + '</td><td class="r ' + cls(g[4]) + '">' + spct(g[4], 1) + '</td></tr>'; }).join('') +
-        '</tbody></table></div><p class="note">Jobs: BLS Quarterly Census of Employment and Wages, average of the four quarters from July 2025 to June 2026, all employers including government. Cells BLS does not publish are left out, so in smaller areas a large change from an earlier version can come from which cells BLS publishes, not from jobs. The AI share uses each industry\'s national mix of occupations (BLS National Employment Matrix). Education and health care include public schools and hospitals.</p></div></section>';
+        '</tbody></table></div><p class="note">Jobs: BLS Quarterly Census of Employment and Wages, average of the four quarters from July 2025 to June 2026, all employers including government. Jobs BLS withholds for confidentiality are estimated from county totals and the state\'s mix of industries, and figures are rounded. In smaller areas, read them as approximate. The AI share uses each industry\'s national mix of occupations (BLS National Employment Matrix). Education and health care include public schools and hospitals.</p></div></section>';
     } else {
       h += '<section class="pf-sec" id="local"><div class="wrap"><p class="num">2 · Local work</p><h2>The work done in ' + esc(S.name) + '</h2>' +
         '<p class="intro">The largest occupation groups in the state, how much of their work AI could take over by 2035, and the expected net change in jobs once new demand is counted.</p>' +

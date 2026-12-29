@@ -176,8 +176,8 @@ September and December) reads this file and tools/sources.csv, checks every sour
 - Maryland on brief.html?st=MD (current inputs, checked Nov 25, 2026): about 164,000 in shrinking occupations (6.3%),
   net +63,900 (+2.4%), slow recovery -38,100; 447,000 jobs' worth of work AI takes over (17.0%). Update after a yearly run.
 - Institution count (5,668 now) agrees on profile.html and work-2035.html; program count (1,430 now) in data/skills/index.json.
-- Quarterly run: compare Local industries in data/profiles with the version before. In small areas a large change usually comes
-  from cells BLS newly withheld or published, not from jobs (Dec 2026: 34 of the 36 changes over 20%).
+- Quarterly run: compare Local industries in data/profiles with the version before. Withheld cells are estimated (since Dec 29, 2026),
+  but in small areas a large change can still come from which cells BLS publishes (Dec 2026: 20 changes over 20%).
 - Pages: work-2035 (every tab), profile (one college; search), brief (a state and a county), bridges (search; Work 2035
   tab), skills (one program); phone width; no console errors; print preview of a brief.
 - Links: Institutions -> profiles; States -> briefs; brief occupations -> bridges; Largest programs -> skills.

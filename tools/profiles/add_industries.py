@@ -1,5 +1,8 @@
 """Add local industries to each commuting zone in the profile data.
-Usage: add_industries.py <qcew.csv.gz> <matrix.xlsx> <a state workbook (for national occupation rates)> <profile out dir>"""
+Usage: add_industries.py <qcew.csv.gz> <matrix.xlsx> <a state workbook (for national occupation rates)> <profile out dir>
+Jobs BLS withholds for confidentiality are estimated the same way as in the briefs (fill() in briefs/build_briefs.py): in
+each county and ownership, the jobs missing from the published 4-digit cells are spread over the withheld cells in
+proportion to those industries' jobs in the state (or the nation). Jobs are rounded to three significant figures."""
 import csv, gzip, json, sys, glob, os
 from collections import defaultdict
 import openpyxl
@@ -55,13 +58,51 @@ for k, name, _, _ in SECTORS:
 for k, v in ind.items():
     print(f"{v['name'][:40]:42} AI {v['ai']*100:5.1f}%  BLS {v['growth']*100:+5.1f}%  matched {v['covered']*100:4.0f}%")
 
-# county jobs by sector, all ownerships (4-digit NAICS cells)
-county = defaultdict(lambda: defaultdict(float))
+# county jobs by sector, all ownerships (4-digit NAICS cells, withheld cells estimated)
+d4 = defaultdict(lambda: defaultdict(float))        # area -> (own, naics4) -> published jobs
+supp = defaultdict(lambda: defaultdict(list))       # area -> own -> withheld naics4 cells
+owntot = defaultdict(dict); alltot = {}
 with gzip.open(QCEW, 'rt') as f:
     for r in csv.DictReader(f):
-        if r['agglvl_code'] != '76' or not r['annual_avg_emplvl']: continue
-        s = pref.get(r['industry_code'][:2])
-        if s: county[r['area_fips']][s] += float(r['annual_avg_emplvl'])
+        a, own, lvl, n4 = r['area_fips'], r['own_code'], r['agglvl_code'], r['industry_code']
+        v = float(r['annual_avg_emplvl'] or 0)
+        if lvl in ('50', '70'): alltot[a] = v
+        elif lvl in ('51', '71'): owntot[a][own] = v
+        elif lvl in ('56', '76') and n4[:2] in pref:
+            if r['disclosure_code'] == 'N': supp[a][own].append(n4)
+            else: d4[a][(own, n4)] += v
+nat4 = defaultdict(float)
+for a in list(d4):
+    if a.endswith('000'):
+        for kk, v in d4[a].items(): nat4[kk] += v
+natjobs = sum(v for a, v in alltot.items() if a.endswith('000'))
+
+def fill(area):
+    """Jobs by sector in a county: published cells plus the estimate for withheld ones."""
+    ref4 = d4.get(area[:2] + '000', {}); scale = alltot.get(area[:2] + '000', 0) / natjobs
+    out = defaultdict(float); shown = defaultdict(float)
+    for (own, n4), v in d4.get(area, {}).items(): out[pref[n4[:2]]] += v; shown[own] += v
+    for own in ('1', '2', '3', '5'):
+        gap = owntot.get(area, {}).get(own, 0) - shown[own]
+        if gap <= 0.5: continue
+        w = defaultdict(float)
+        for n4 in supp.get(area, {}).get(own, []):
+            w[pref[n4[:2]]] += ref4.get((own, n4), 0) or nat4.get((own, n4), 0) * scale or 1.0
+        if not w:   # nothing marked withheld: spread like the state's jobs in that ownership
+            for (o, n4), v in ref4.items():
+                if o == own: w[pref[n4[:2]]] += v
+        wt = sum(w.values())
+        for k, v in w.items(): out[k] += gap * v / wt
+    tot = sum(out.values()); rest = alltot.get(area, 0) - tot
+    if rest > 0.5 and tot:
+        for k in list(out): out[k] += rest * out[k] / tot
+    return out
+county = {a: fill(a) for a in alltot if not a.endswith('000')}
+
+def r3(v):
+    """Three significant figures, whole jobs."""
+    v = int(round(v)); d = len(str(abs(v))) - 3
+    return int(round(v, -d)) if d > 0 else v
 
 for path in sorted(glob.glob(f'{OUT}/[A-Z][A-Z].json')):
     d = json.load(open(path))
@@ -74,7 +115,7 @@ for path in sorted(glob.glob(f'{OUT}/[A-Z][A-Z].json')):
             for s, v in county.get(fp, {}).items(): sums[s] += v
         total = sum(sums.values())
         rows = sorted(sums.items(), key=lambda x: -x[1])[:10]
-        z['ind'] = [[ind[s]['name'], int(round(v)), round(v / total, 4) if total else None,
+        z['ind'] = [[ind[s]['name'], r3(v), round(v / total, 4) if total else None,
                      round(ind[s]['ai'], 4), round(ind[s]['growth'], 4)] for s, v in rows]
         z['indc'] = len(zfips.get(zname, []))
     json.dump(d, open(path, 'w'), separators=(',', ':'))

@@ -1,11 +1,11 @@
 """Add local industries to each commuting zone in the profile data.
 Usage: add_industries.py <qcew.csv.gz> <matrix.xlsx> <a state workbook (for national occupation rates)> <profile out dir>
-Jobs BLS withholds for confidentiality are estimated the same way as in the briefs (fill() in briefs/build_briefs.py): in
-each county and ownership, the jobs missing from the published 4-digit cells are spread over the withheld cells in
-proportion to those industries' jobs in the state (or the nation). Jobs are rounded to three significant figures."""
-import csv, gzip, json, sys, glob, os
+Jobs BLS withholds for confidentiality are estimated as in the briefs (qcew/withheld.py). Jobs are rounded to three significant figures."""
+import json, sys, glob, os
 from collections import defaultdict
 import openpyxl
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'qcew'))
+from withheld import Qcew
 
 QCEW, MATRIX, WB, OUT = sys.argv[1:5]
 
@@ -58,46 +58,10 @@ for k, name, _, _ in SECTORS:
 for k, v in ind.items():
     print(f"{v['name'][:40]:42} AI {v['ai']*100:5.1f}%  BLS {v['growth']*100:+5.1f}%  matched {v['covered']*100:4.0f}%")
 
-# county jobs by sector, all ownerships (4-digit NAICS cells, withheld cells estimated)
-d4 = defaultdict(lambda: defaultdict(float))        # area -> (own, naics4) -> published jobs
-supp = defaultdict(lambda: defaultdict(list))       # area -> own -> withheld naics4 cells
-owntot = defaultdict(dict); alltot = {}
-with gzip.open(QCEW, 'rt') as f:
-    for r in csv.DictReader(f):
-        a, own, lvl, n4 = r['area_fips'], r['own_code'], r['agglvl_code'], r['industry_code']
-        v = float(r['annual_avg_emplvl'] or 0)
-        if lvl in ('50', '70'): alltot[a] = v
-        elif lvl in ('51', '71'): owntot[a][own] = v
-        elif lvl in ('56', '76') and n4[:2] in pref:
-            if r['disclosure_code'] == 'N': supp[a][own].append(n4)
-            else: d4[a][(own, n4)] += v
-nat4 = defaultdict(float)
-for a in list(d4):
-    if a.endswith('000'):
-        for kk, v in d4[a].items(): nat4[kk] += v
-natjobs = sum(v for a, v in alltot.items() if a.endswith('000'))
-
-def fill(area):
-    """Jobs by sector in a county: published cells plus the estimate for withheld ones."""
-    ref4 = d4.get(area[:2] + '000', {}); scale = alltot.get(area[:2] + '000', 0) / natjobs
-    out = defaultdict(float); shown = defaultdict(float)
-    for (own, n4), v in d4.get(area, {}).items(): out[pref[n4[:2]]] += v; shown[own] += v
-    for own in ('1', '2', '3', '5'):
-        gap = owntot.get(area, {}).get(own, 0) - shown[own]
-        if gap <= 0.5: continue
-        w = defaultdict(float)
-        for n4 in supp.get(area, {}).get(own, []):
-            w[pref[n4[:2]]] += ref4.get((own, n4), 0) or nat4.get((own, n4), 0) * scale or 1.0
-        if not w:   # nothing marked withheld: spread like the state's jobs in that ownership
-            for (o, n4), v in ref4.items():
-                if o == own: w[pref[n4[:2]]] += v
-        wt = sum(w.values())
-        for k, v in w.items(): out[k] += gap * v / wt
-    tot = sum(out.values()); rest = alltot.get(area, 0) - tot
-    if rest > 0.5 and tot:
-        for k in list(out): out[k] += rest * out[k] / tot
-    return out
-county = {a: fill(a) for a in alltot if not a.endswith('000')}
+# county jobs by sector, all ownerships; withheld cells are estimated in qcew/withheld.py (shared with the briefs)
+Q = Qcew(QCEW, lambda own, naics: pref.get(naics[:2]))
+county = {a: Q.fill(a, Q.d4[a[:2] + '000'], Q.alltot.get(a[:2] + '000', 0) / Q.natjobs)
+          for a in list(Q.alltot) if not a.endswith('000')}
 
 def r3(v):
     """Three significant figures, whole jobs."""

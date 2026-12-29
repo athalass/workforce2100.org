@@ -118,6 +118,8 @@ September and December) reads this file and tools/sources.csv, checks every sour
    (`<year>_qtrly_singlefile.zip`) for the current and the previous year; save them in Drive (`Occupational analysis/1_Raw/BLS_QCEW/`) with the date. Build the
    county file as a four-quarter average (no seasonal swings):
    `python3 tools/qcew/build_qcew.py rolling QCEW_<last quarter>_counties_states.csv.gz 2026Q2 2025_qtrly_singlefile.zip 2026_qtrly_singlefile.zip`
+   Rolling files also hold the published sector totals (levels 54 and 74); `tools/qcew/withheld.py` uses them to estimate withheld
+   cells for both the profiles and the briefs.
    (For a full year use `build_qcew.py annual <out> <year>_annual_singlefile.zip`; that mode rebuilds the published
    QCEW_2025 file exactly.)
 2. Profiles: copy `data/profiles/*.json` to a work dir, then
@@ -177,7 +179,7 @@ September and December) reads this file and tools/sources.csv, checks every sour
   net +63,900 (+2.4%), slow recovery -38,100; 447,000 jobs' worth of work AI takes over (17.0%). Update after a yearly run.
 - Institution count (5,668 now) agrees on profile.html and work-2035.html; program count (1,430 now) in data/skills/index.json.
 - Quarterly run: compare Local industries in data/profiles with the version before. Withheld cells are estimated (since Dec 29, 2026),
-  but in small areas a large change can still come from which cells BLS publishes (Dec 2026: 20 changes over 20%).
+  but in small areas a large change can still come from which cells BLS publishes (Dec 2026: 17 changes over 20%).
 - Pages: work-2035 (every tab), profile (one college; search), brief (a state and a county), bridges (search; Work 2035
   tab), skills (one program); phone width; no console errors; print preview of a brief.
 - Links: Institutions -> profiles; States -> briefs; brief occupations -> bridges; Largest programs -> skills.

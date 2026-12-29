@@ -1,11 +1,13 @@
 """Build data for the state and county briefs (brief.html).
 Usage: build_briefs.py <Independent_version dir> <US_Work_2035_Mobility.xlsx> <QCEW_2025_counties_states.csv.gz> <staffing.json> <BLS_EP_occupation.xlsx or BLS National Employment Matrix xlsx> <out dir> [site data/profiles dir]
-Industry view: QCEW 2025 jobs by industry (21 industries, suppressed cells filled from ownership totals),
+Industry view: QCEW 2025 jobs by industry (21 industries, withheld cells estimated in qcew/withheld.py),
 OEWS May 2025 national staffing patterns raked to each state's occupation totals, then each occupation's
 state outlook (work AI takes over, net change, slow recovery). Counties use their state's staffing pattern."""
 import csv, gzip, json, sys, glob, os
 from collections import defaultdict
 import openpyxl
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'qcew'))
+from withheld import Qcew
 
 SRC, MOB, QCEW, STAFF, BLS, OUT = sys.argv[1:7]
 os.makedirs(OUT, exist_ok=True)
@@ -29,48 +31,9 @@ def ind_of(own, naics):
     return N2.get(p)
 
 # ---------- QCEW ----------
-disc = defaultdict(lambda: defaultdict(lambda: defaultdict(float)))   # area -> own -> ind -> disclosed jobs
-d4 = defaultdict(lambda: defaultdict(float))                          # area -> (own, naics4) -> jobs
-supp = defaultdict(lambda: defaultdict(list))                         # area -> own -> suppressed naics4 cells
-owntot = defaultdict(dict); alltot = {}
-with gzip.open(QCEW, 'rt') as f:
-    for r in csv.DictReader(f):
-        a, own, lvl = r['area_fips'], r['own_code'], r['agglvl_code']
-        v = float(r['annual_avg_emplvl'] or 0)
-        if lvl in ('50', '70'): alltot[a] = v
-        elif lvl in ('51', '71'): owntot[a][own] = v
-        elif lvl in ('56', '76'):
-            k = ind_of(own, r['industry_code'])
-            if not k: continue
-            if r['disclosure_code'] == 'N': supp[a][own].append(r['industry_code'])
-            else: disc[a][own][k] += v; d4[a][(own, r['industry_code'])] += v
-nat4 = defaultdict(float)
-for a in list(d4):
-    if a.endswith('000'):
-        for kk, v in d4[a].items(): nat4[kk] += v
-
-def fill(area, ref4, scale=1.0):
-    """Industry jobs for an area. Jobs withheld for confidentiality in each ownership are spread over the
-    area's suppressed 4-digit cells in proportion to those industries' jobs in ref4 (the state, or the nation)."""
-    out = defaultdict(float)
-    for own in ('1', '2', '3', '5'):
-        d = disc[area][own]; s_ = sum(d.values()); t = max(owntot[area].get(own, 0), s_)
-        for k, v in d.items(): out[k] += v
-        gap = t - s_
-        if gap <= 0.5: continue
-        cells = supp[area][own]
-        w = defaultdict(float)
-        for n in cells: w[ind_of(own, n)] += ref4.get((own, n), 0) or nat4.get((own, n), 0) * scale or 1.0
-        if not w:   # nothing marked suppressed: spread like the reference ownership mix
-            for (o, n), v in ref4.items():
-                if o == own and ind_of(o, n): w[ind_of(o, n)] += v
-        wt = sum(w.values())
-        for k, v in w.items(): out[k] += gap * v / wt
-    rest = alltot.get(area, 0) - sum(out.values())
-    if rest > 0.5 and sum(out.values()):
-        tot = sum(out.values())
-        for k in list(out): out[k] += rest * out[k] / tot
-    return out
+# jobs withheld for confidentiality are estimated in qcew/withheld.py (shared with the college profiles)
+Q = Qcew(QCEW, ind_of)
+d4, nat4, alltot, fill = Q.d4, Q.nat4, Q.alltot, Q.fill
 
 staff = json.load(open(STAFF))
 pat = {k: {o: v / sum(staff[k].values()) for o, v in staff[k].items()} for k in KEYS}

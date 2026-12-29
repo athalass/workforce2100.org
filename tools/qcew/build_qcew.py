@@ -13,23 +13,25 @@ Usage:
       Average of the 12 months in the four quarters ending with that quarter (e.g. 2025Q3-2026Q2), written in the
       annual_avg_emplvl column so the builders read it unchanged. Give the quarterly files of both years.
       A row is marked N (not disclosed) if any of its four quarters is N; a row missing in a quarter counts as 0 there.
+      Also keeps the published sector totals (levels 54 and 74), which withheld.py uses to estimate withheld cells.
       This is the default for the quarterly refresh: a single quarter would carry seasonal swings.
 """
 import csv, gzip, io, sys, zipfile
 from collections import defaultdict
 
 AGG = {'50', '51', '56', '70', '71', '76'}   # state total, state by ownership, state NAICS4 by ownership; same for counties
+SECTORS = {'54', '74'}   # sector totals by ownership (state, county); rolling only, used by withheld.py
 OWN = {'0', '1', '2', '3', '5'}
 COLS = ['area_fips', 'own_code', 'industry_code', 'agglvl_code', 'disclosure_code', 'annual_avg_emplvl']
 
-def rows(path):
+def rows(path, agg=AGG):
     if path.endswith('.zip'):
         z = zipfile.ZipFile(path); name = [n for n in z.namelist() if n.endswith('.csv')][0]
         f = io.TextIOWrapper(z.open(name), encoding='utf-8-sig', newline='')
     else:
         f = open(path, encoding='utf-8-sig', newline='')
     for r in csv.DictReader(f):
-        if r['agglvl_code'] in AGG and r['own_code'] in OWN and r['area_fips'][:2] not in ('US', 'C1', 'CS'):
+        if r['agglvl_code'] in agg and r['own_code'] in OWN and r['area_fips'][:2] not in ('US', 'C1', 'CS'):
             yield r
 
 def write(out, data):
@@ -50,7 +52,7 @@ elif mode == 'rolling':
         if q == 0: y, q = y - 1, 4
     tot, N, order, seen = defaultdict(float), set(), [], set()
     for p in sys.argv[4:]:
-        for r in rows(p):
+        for r in rows(p, AGG | SECTORS):
             if (r['year'], r['qtr']) not in want or r.get('size_code', '0') != '0': continue
             k = (r['area_fips'], r['own_code'], r['industry_code'], r['agglvl_code'])
             if k not in seen: seen.add(k); order.append(k)

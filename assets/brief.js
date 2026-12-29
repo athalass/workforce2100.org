@@ -1,6 +1,6 @@
 (function () {
 'use strict';
-var V = '20261229';
+var V = '20261229b';
 var $ = function (id) { return document.getElementById(id); };
 var root = $('br-root');
 var Q = new URLSearchParams(location.search);
@@ -197,7 +197,7 @@ function workSections(W, nm, occs, cty) {
 
 function notes(extra) {
   return '<div class="br-notes"><div><b>How to read.</b> <i>Work AI takes over</i> is the work AI is expected to do instead of people by 2035, in full-time jobs and the wages paid for it today; it is the number for employers. <i>Jobs lost in shrinking occupations</i> counts people who may need to change occupation; it is the number for workforce boards and colleges. Most of the work AI takes over is absorbed inside occupations that keep growing. ' + (extra || '') + '</div>' +
-    '<div><b>Method.</b> Our independent model asks, occupation by occupation, which tasks AI can already do at lower cost than a local worker, then applies how fast employers adopt AI and BLS growth to 2035, and places the new jobs created when the money AI saves is spent. Industries: BLS QCEW 2025Q3–2026Q2 average jobs (withheld cells estimated; the headline figures use 2025) and OEWS May 2025 staffing patterns, adjusted to each state\'s occupations; counties use their state\'s pattern. <a href="methods.html">How the numbers are built</a> · <a href="https://osf.io/ae95y">data and scripts</a> · <a href="https://papers.ssrn.com/abstract=7679758">paper</a>.</div>' +
+    '<div><b>Method.</b> Our independent model asks, occupation by occupation, which tasks AI can already do at lower cost than a local worker, then applies how fast employers adopt AI and BLS growth to 2035, and places the new jobs created when the money AI saves is spent. Industries: BLS QCEW 2025Q3–2026Q2 average jobs (where BLS withholds an industry, its jobs are estimated; the headline figures use 2025) and OEWS May 2025 staffing patterns, adjusted to each state\'s occupations; counties use their state\'s pattern. <a href="methods.html">How the numbers are built</a> · <a href="https://osf.io/ae95y">data and scripts</a> · <a href="https://papers.ssrn.com/abstract=7679758">paper</a>.</div>' +
     '<div><b>Limits.</b> Estimates under stated scenarios, not predictions or advice. We read them as a careful lower bound: change will likely come sooner, and the model does not capture companies redesigning their processes around AI, how tasks themselves change, robots and humanoids, or agentic AI beyond today\'s capabilities, so physical-work industries look better than they will (<a href="index.html#faq-unmeasured">what the model can\'t measure</a>). In May 2027 we re-rate every task with current AI models (<a href="https://doi.org/10.17605/OSF.IO/MV7HN">pre-registered</a>). QCEW leaves out the military and most intelligence-agency jobs. Industry totals differ slightly from the headline figures, which estimate occupations directly. Workforce 2100 · Data as of December 2026 · CC BY 4.0.</div></div>';
 }
 

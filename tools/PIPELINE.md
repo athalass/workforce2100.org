@@ -152,7 +152,7 @@ September and December) reads this file and tools/sources.csv, checks every sour
 3. `python3 tools/work2035/make_data.py <Occupation_Outlook.xlsx> <Program_Roadmap.xlsx> <Price_of_Judgment_Results_Tables.xlsx> <governance_quadrants.csv> data/work2035_data.json`
    then, after step 5 (impact_data.json), `python3 tools/work2035/independent.py . <Independent_version> <US_Work_2035_Independent_vs_MGI.xlsx>`:
    puts the independent model's national rates into the Jobs & programs table (the site shows the independent model only).
-4. State pipeline (README_State_pipeline.md): `python3 pipeline/nat_county.py`, then `run_all.sh` for the 51 states
+4. State pipeline (README_State_pipeline.md): first make the county-step fix in section 7, item 5. Then `python3 pipeline/nat_county.py`, then `run_all.sh` for the 51 states
    (ND=200), `nat_mobility.py`, `nat_ranking.py`; check the quality flags. Maryland: `ST=MD COMPAT=1` must still
    reproduce the Maryland report when its own inputs are unchanged. Zip the outputs as a new State workbooks zip.
 5. State and institution views: `python3 tools/profiles/extract_states.py <Independent_version> state_extract.json`,
@@ -203,6 +203,24 @@ September and December) reads this file and tools/sources.csv, checks every sour
    new ones; `1_Raw/Crosswalks/CIP2020_SOC2018_Crosswalk.xlsx` is byte-identical to `census.xlsx` (the scripts read
    census.xlsx); CPS `State/sep26pub.*` belongs in `1_Raw/Census_CPS_basic/` (not a site input);
    `Derived/Price_of_Judgment_Dataset_v2 (duplicate copy - safe to delete).xlsx`; five .tmp files in Downloads.
+5. County headlines and withheld QCEW jobs (found Dec 29, 2026; fix at the next yearly run). `industries()` in
+   pipeline/st_county.py, also run by nat_county.py, spreads withheld jobs by the state's industry mix and ignores the sector
+   totals BLS publishes (Storey County NV: about 1,100 manufacturing jobs in the model, about 15,200 with the totals). Raking
+   to the OEWS areas limits the damage. The county step was run as written (it reproduced the published AI share, jobs lost and
+   net change to 0.02-0.04 points at the median) and again with the sector totals:
+   - States: no headline moves more than 0.08 points.
+   - Counties, share of work AI takes over: median change 0.17 points; 107 of 3,143 move more than 1 point (13 of the 1,436
+     with 10,000+ jobs, none with 100,000+). Net change: 325 move more than 1 point (47 with 10,000+ jobs); 22 change sign.
+   - Largest cases: Los Alamos NM, Goochland VA, Dallas IA, Dakota NE.
+   - Not tested: commuting zones, residents, moving, slow recovery, openings. They use the same step.
+   Fix, as tested: for each county and ownership, scale the withheld 4-digit cells of a sector so that the sector equals its
+   published total (level 74); if the sector has no withheld cells, scale its published cells. Spread what is left of the
+   ownership total over the withheld cells of the sectors with no published total, with the present state weights. The same
+   idea is in tools/qcew/withheld.py. The random draws for the ranges need the same limits (not tested). Keep the
+   old split when COMPAT=1, or the Maryland report check in the yearly run, step 4, will fail.
+   Input: `build_qcew.py annual` drops the sector rows; read them with `AGG | SECTORS`, as the rolling mode does (the test took
+   the 2025 totals from `rolling ... 2025Q4`). Afterwards compare every county headline with the version before, and add a
+   line to the change log in work-2035.html.
 
 Closed on Nov 22, 2026:
 - `data/work2035_data.json` builder in the repo (`tools/work2035/make_data.py`; reproduces the published file).

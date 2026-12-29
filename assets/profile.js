@@ -1,6 +1,6 @@
 /* Free institution profile: renders one college from data/profiles/<ST>.json */
 (function () {
-  var V = '20261122s';
+  var V = '20261229';
   var root = document.getElementById('pf-root');
   var q = document.getElementById('pf-q');
   var list = document.getElementById('pf-list');
@@ -27,7 +27,7 @@
 
   var EMAIL = 'athalass@gmail.com';
   function fixLink(name, st, cls) {
-    var subj = 'Correction request: ' + name + ' (' + st + ') college profile, data as of November 2026';
+    var subj = 'Correction request: ' + name + ' (' + st + ') college profile, data as of December 2026';
     var body = 'Page: ' + location.href + '\n\nWhat looks wrong (section and number):\n\nWhat it should be, and your source if you have one:\n\nMay we list this correction, without your name, in the public corrections log? (yes/no)\n';
     var href = 'mailto:' + EMAIL + '?subject=' + encodeURIComponent(subj) + '&amp;body=' + encodeURIComponent(body);
     var attrs = window.W2100Forms ? W2100Forms.correctionLinkAttrs(name, st, href) : 'href="' + href + '"';
@@ -183,9 +183,9 @@
     if (Z.ind && Z.ind.length) {
       h += '<section class="pf-sec" id="local"><div class="wrap"><p class="num">2 · Local industries</p><h2>The industries in the ' + esc(I.zone) + ' commuting zone</h2>' +
         '<p class="intro">The largest industries in the ' + (Z.indc > 1 ? Z.indc + ' ' + esc(S.name) + ' counties' : esc(S.name) + ' county') + ' of this commuting zone, how much of their work AI could take over by 2035 according to our model, and the growth BLS projects for each industry before AI.</p>' +
-        '<div class="tscroll"><table class="pf-table"><thead><tr><th>Industry</th><th class="r">Jobs, 2025</th><th class="r">Share of local jobs</th><th class="r">Work AI could take over by 2035</th><th class="r">BLS projected growth, 2025–35</th></tr></thead><tbody>' +
+        '<div class="tscroll"><table class="pf-table"><thead><tr><th>Industry</th><th class="r">Jobs, average 2025Q3–2026Q2</th><th class="r">Share of local jobs</th><th class="r">Work AI could take over by 2035</th><th class="r">BLS projected growth, 2025–35</th></tr></thead><tbody>' +
         Z.ind.map(function (g) { return '<tr><td>' + esc(g[0]) + '</td><td class="r">' + n(g[1]) + '</td><td class="r">' + pct(g[2]) + '</td><td class="r">' + pct(g[3]) + '</td><td class="r ' + cls(g[4]) + '">' + spct(g[4], 1) + '</td></tr>'; }).join('') +
-        '</tbody></table></div><p class="note">Jobs: BLS Quarterly Census of Employment and Wages, 2025, all employers including government; cells BLS does not publish are left out. The AI share uses each industry\'s national mix of occupations (BLS National Employment Matrix). Education and health care include public schools and hospitals.</p></div></section>';
+        '</tbody></table></div><p class="note">Jobs: BLS Quarterly Census of Employment and Wages, average of the four quarters from July 2025 to June 2026, all employers including government. Cells BLS does not publish are left out, so in smaller areas a large change from an earlier version can come from which cells BLS publishes, not from jobs. The AI share uses each industry\'s national mix of occupations (BLS National Employment Matrix). Education and health care include public schools and hospitals.</p></div></section>';
     } else {
       h += '<section class="pf-sec" id="local"><div class="wrap"><p class="num">2 · Local work</p><h2>The work done in ' + esc(S.name) + '</h2>' +
         '<p class="intro">The largest occupation groups in the state, how much of their work AI could take over by 2035, and the expected net change in jobs once new demand is counted.</p>' +
@@ -243,7 +243,7 @@
       '<div class="kpis k4">' + kpi(k(Z.pool), 'expected adult retraining pool in the whole commuting zone') + kpi(k(Z.local), 'expected to change occupation in the area') + kpi(k(Z.away), 'expected to move away for work, over ten years') + kpi(k(Z.stay), 'may stay without a matching job') + '</div>' +
       '<p class="note">Commuting-zone figures. Moving rates come from research on displaced workers; low and high versions are in the state workbook.</p></div></section>';
 
-    h += '<section class="pf-sec last"><div class="wrap"><p class="note" style="font-size:14.5px">Data as of November 2026, updated quarterly (<a href="#updates">change log</a>). These are estimates from our Work to 2035 model and public federal data, 2025–2035, with ranges. They are not predictions or advice, and we read them as a careful lower bound: change will likely come sooner. Robots and other physical automation are not yet included, and we do not yet track agentic AI, which carries out multi-step work on its own; in May 2027 we re-rate every task with current AI models. <a href="work-2035.html">Explore the data</a> · <a href="methods.html">How the numbers are built</a> · <a href="research.html">Research</a> · <a href="license.html">Data sources and credits</a></p>' +
+    h += '<section class="pf-sec last"><div class="wrap"><p class="note" style="font-size:14.5px">Data as of December 2026, updated quarterly (<a href="#updates">change log</a>). These are estimates from our Work to 2035 model and public federal data, 2025–2035, with ranges. They are not predictions or advice, and we read them as a careful lower bound: change will likely come sooner. Robots and other physical automation are not yet included, and we do not yet track agentic AI, which carries out multi-step work on its own; in May 2027 we re-rate every task with current AI models. <a href="work-2035.html">Explore the data</a> · <a href="methods.html">How the numbers are built</a> · <a href="research.html">Research</a> · <a href="license.html">Data sources and credits</a></p>' +
       '<p class="pf-actions"><button class="pf-btn" type="button" onclick="window.print()">Save as PDF</button> ' + fixLink(name, S.st, 'pf-btn pf-fixbtn') + '</p><p class="note">We reply to every request that includes an email address, and corrections are listed in the <a href="#corrections">corrections log</a> without the sender\x27s name.</p><aside class="pf-study" aria-label="Work 2035 Tracking Study"><div><p class="pf-study-tag">Coming in 2027</p><p><b>Help check these forecasts.</b> The Work 2035 Tracking Study will compare forecasts like these with what actually happens, year by year, and ask college leaders what they changed and why. It opens to presidents and provosts after ethics review, expected in spring 2027.</p></div><p class="pf-study-links"><a class="pf-btn" href="tracking-study.html">Read about the study</a> <span>Want to hear when it opens? <a href="tracking-study.html#notify">Sign up</a> or email <a href="mailto:athalass@gmail.com">athalass@gmail.com</a></span></p></aside></div></section>';
     root.innerHTML = h;
     drawMap(mapped);

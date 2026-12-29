@@ -1,6 +1,6 @@
 (function () {
 'use strict';
-var V = '20261122';
+var V = '20261229';
 var $ = function (id) { return document.getElementById(id); };
 var root = $('br-root');
 var Q = new URLSearchParams(location.search);
@@ -140,7 +140,7 @@ function industryTable(rows, opts) {
     o[3] = o[3] / o[2]; other = tr(o, '', 'Other industries (' + rest.length + ')');
   }
   var all = ['', '', tot[0], tot[1] / tot[0], tot[2], tot[3], tot[4], tot[5]];
-  return '<div class="tscroll"><table class="br-table"><thead><tr><th>Industry</th><th class="r">Jobs 2025</th><th class="r">Work AI<br>takes over</th><th>Net change to 2035</th><th class="r">Net jobs</th><th class="r">Slow<br>recovery</th><th class="r">New jobs per<br>job lost</th></tr></thead><tbody>' +
+  return '<div class="tscroll"><table class="br-table"><thead><tr><th>Industry</th><th class="r">Jobs<br>2025Q3–2026Q2</th><th class="r">Work AI<br>takes over</th><th>Net change to 2035</th><th class="r">Net jobs</th><th class="r">Slow<br>recovery</th><th class="r">New jobs per<br>job lost</th></tr></thead><tbody>' +
     show.map(function (r) { return tr(r); }).join('') + (other || '') + tr(all, 'tot', 'All industries') + '</tbody></table></div>';
 }
 
@@ -164,7 +164,7 @@ function workSections(W, nm, occs, cty) {
     var a = rows.reduce(function (a, r) { a[1] += r[1]; a[2] += r[1] * r[2]; a[3] += r[1] * r[3]; a[4] += r[4]; a[5] += r[5]; return a; }, ['', 0, 0, 0, 0, 0]);
     a[2] /= a[1]; a[3] /= a[1]; return tr(a, cls, label);
   }
-  var tbl = '<div class="tscroll"><table class="br-table br-wtable"><thead><tr><th>Occupation group</th><th class="r">Jobs 2025</th><th class="r">Work AI<br>takes over</th><th class="r">Work changes<br>most</th><th>Net change to 2035</th><th class="r">Net jobs</th><th class="r">Slow<br>recovery</th></tr></thead><tbody>' +
+  var tbl = '<div class="tscroll"><table class="br-table br-wtable"><thead><tr><th>Occupation group</th><th class="r">Jobs<br>2025Q3–2026Q2</th><th class="r">Work AI<br>takes over</th><th class="r">Work changes<br>most</th><th>Net change to 2035</th><th class="r">Net jobs</th><th class="r">Slow<br>recovery</th></tr></thead><tbody>' +
     show.map(function (r, i) { return tr(r, i >= 10 ? 'br-noprint' : ''); }).join('') + (rest.length ? sum(rest, 'Other groups (' + rest.length + ')', 'br-noprint') : '') + sum(W.grp, 'All occupations', 'tot') + '</tbody></table></div>';
   var L = W.lvl, Lt = L[0] + L[1] + L[2];
   var s1 = '<section class="br-sec br-page2"><div class="wrap"><h2>The work people do' + (cty ? ' in ' + esc(nm) : '') + '</h2>' +
@@ -190,15 +190,15 @@ function workSections(W, nm, occs, cty) {
   var s3 = '<section class="br-sec br-wtypes"><div class="wrap"><h2>Four kinds of change in High occupations</h2>' +
     '<p class="intro">The ' + N(L[0]) + ' jobs in High occupations, grouped by how the work is likely to change. The same four groups appear in each <a href="profile.html">college profile</a>, so the jobs here can be set next to the graduates colleges produce.</p>' +
     '<div class="br-wgrid">' + cards + '</div>' +
-    '<p class="note">' + (cty ? 'Occupations by county are estimates: county jobs by industry (BLS QCEW 2025) times each industry\'s mix of occupations, adjusted to the state\'s occupation totals, so totals match the industry table above. ' : 'Jobs by occupation: the state\'s occupation totals, so totals match the industry table above. ') +
+    '<p class="note">' + (cty ? 'Occupations by county are estimates: county jobs by industry (BLS QCEW 2025Q3–2026Q2 average) times each industry\'s mix of occupations, adjusted to the state\'s occupation totals, so totals match the industry table above. ' : 'Jobs by occupation: the state\'s occupation totals, so totals match the industry table above. ') +
     'Graduates: IPEDS completions 2023–24 in programs where AI pays for half or more of graduates\' task-hours.</p></div></section>';
   return s1 + s2 + s3;
 }
 
 function notes(extra) {
   return '<div class="br-notes"><div><b>How to read.</b> <i>Work AI takes over</i> is the work AI is expected to do instead of people by 2035, in full-time jobs and the wages paid for it today; it is the number for employers. <i>Jobs lost in shrinking occupations</i> counts people who may need to change occupation; it is the number for workforce boards and colleges. Most of the work AI takes over is absorbed inside occupations that keep growing. ' + (extra || '') + '</div>' +
-    '<div><b>Method.</b> Our independent model asks, occupation by occupation, which tasks AI can already do at lower cost than a local worker, then applies how fast employers adopt AI and BLS growth to 2035, and places the new jobs created when the money AI saves is spent. Industries: BLS QCEW 2025 jobs (withheld cells estimated) and OEWS May 2025 staffing patterns, adjusted to each state\'s occupations; counties use their state\'s pattern. <a href="methods.html">How the numbers are built</a> · <a href="https://osf.io/ae95y">data and scripts</a> · <a href="https://papers.ssrn.com/abstract=7679758">paper</a>.</div>' +
-    '<div><b>Limits.</b> Estimates under stated scenarios, not predictions or advice. We read them as a careful lower bound: change will likely come sooner, and the model does not capture companies redesigning their processes around AI, how tasks themselves change, robots and humanoids, or agentic AI beyond today\'s capabilities, so physical-work industries look better than they will (<a href="index.html#faq-unmeasured">what the model can\'t measure</a>). In May 2027 we re-rate every task with current AI models (<a href="https://doi.org/10.17605/OSF.IO/MV7HN">pre-registered</a>). QCEW leaves out the military and most intelligence-agency jobs. Industry totals differ slightly from the headline figures, which estimate occupations directly. Workforce 2100 · Data as of November 2026 · CC BY 4.0.</div></div>';
+    '<div><b>Method.</b> Our independent model asks, occupation by occupation, which tasks AI can already do at lower cost than a local worker, then applies how fast employers adopt AI and BLS growth to 2035, and places the new jobs created when the money AI saves is spent. Industries: BLS QCEW 2025Q3–2026Q2 average jobs (withheld cells estimated; the headline figures use 2025) and OEWS May 2025 staffing patterns, adjusted to each state\'s occupations; counties use their state\'s pattern. <a href="methods.html">How the numbers are built</a> · <a href="https://osf.io/ae95y">data and scripts</a> · <a href="https://papers.ssrn.com/abstract=7679758">paper</a>.</div>' +
+    '<div><b>Limits.</b> Estimates under stated scenarios, not predictions or advice. We read them as a careful lower bound: change will likely come sooner, and the model does not capture companies redesigning their processes around AI, how tasks themselves change, robots and humanoids, or agentic AI beyond today\'s capabilities, so physical-work industries look better than they will (<a href="index.html#faq-unmeasured">what the model can\'t measure</a>). In May 2027 we re-rate every task with current AI models (<a href="https://doi.org/10.17605/OSF.IO/MV7HN">pre-registered</a>). QCEW leaves out the military and most intelligence-agency jobs. Industry totals differ slightly from the headline figures, which estimate occupations directly. Workforce 2100 · Data as of December 2026 · CC BY 4.0.</div></div>';
 }
 
 /* ---------- state brief ---------- */
@@ -255,7 +255,7 @@ function state(IX, D) {
     (C.length > 1 ? '<tr><td>Counties with fewer jobs than in 2025</td><td class="r">' + cLose + ' of ' + C.length + '</td><td class="r">' + cLoseS + ' of ' + C.length + '</td></tr>' : '') +
     '</tbody></table></div><div class="callout"><b>What the stress test asks.</b> What if only 75% of the work AI takes over is replaced by new demand by 2035? Nationally that is about 6 million fewer jobs than BLS projects, like a recession three quarters the size of 2008 that has not healed. It is a stress test, not a forecast. ' + stressLine(ind) + '</div></div>';
 
-  var html = '<section class="br-hero"><div class="wrap"><p class="br-eyebrow">Work to 2035 · State brief</p><h1>' + esc(nm) + ': AI and work to 2035</h1><p class="br-meta">Executive summary · ' + Nx(s.jobs) + ' jobs at ' + nm + ' workplaces (BLS QCEW 2025) · 2026 edition, data as of November 2026</p><p class="br-lead">' + lead + '</p><div class="br-kpis">' + k + '</div></div></section>' +
+  var html = '<section class="br-hero"><div class="wrap"><p class="br-eyebrow">Work to 2035 · State brief</p><h1>' + esc(nm) + ': AI and work to 2035</h1><p class="br-meta">Executive summary · ' + Nx(s.jobs) + ' jobs at ' + nm + ' workplaces (BLS QCEW 2025) · 2026 edition, data as of December 2026</p><p class="br-lead">' + lead + '</p><div class="br-kpis">' + k + '</div></div></section>' +
     '<section class="br-sec"><div class="wrap"><div class="br-two">' + ch1 + '<div><h2>What stands out</h2><ul class="br-points">' + pts2.map(function (x, i) { return '<li' + (i >= 3 ? ' class="br-hide-print"' : '') + '>' + x + '</li>'; }).join('') + '</ul></div></div></div></section>' +
     '<section class="br-sec"><div class="wrap"><h2>Industries: where AI lands</h2><p class="intro">In almost every industry, office and administrative jobs shrink while hands-on, care and field jobs grow. What differs is the balance. Industries where new jobs per job lost is below 1 cannot absorb their own displaced workers, who will need to change industry as well as occupation.</p>' + '<div class="br-scr">' + industryTable(ind, { max: 14 }) + '</div><div class="br-prt">' + industryTable(ind, { max: 8 }) + '</div>' + '</div></section>' +
     workSections(s.work, s.nm, occs, false) +
@@ -368,7 +368,7 @@ function county(IX, D) {
 
   var occs = '<div class="br-occ"><div><h3>Largest losses in the county by 2035</h3><ol>' + c.top[0].map(function (o) { return '<li>' + ocs(o[0]) + ' <span class="neg">' + S(o[2]) + '</span></li>'; }).join('') + '</ol></div><div><h3>Largest gains in the county by 2035</h3><ol>' + c.top[1].map(function (o) { return '<li>' + ocs(o[0]) + ' <span class="pos">' + S(o[2]) + '</span></li>'; }).join('') + '</ol></div></div>';
 
-  root.innerHTML = '<section class="br-hero"><div class="wrap"><p class="br-eyebrow">Work to 2035 · County brief · <a href="brief.html?st=' + s.ab + '">' + esc(s.nm) + ' brief</a></p><h1>' + esc(full) + ': AI and work to 2035</h1><p class="br-meta">Executive summary · ' + Nx(c.jobs) + ' jobs located in the county (BLS QCEW 2025) · 2026 edition, data as of November 2026</p><p class="br-lead">' + lead + '</p><div class="br-kpis">' + k + '</div></div></section>' +
+  root.innerHTML = '<section class="br-hero"><div class="wrap"><p class="br-eyebrow">Work to 2035 · County brief · <a href="brief.html?st=' + s.ab + '">' + esc(s.nm) + ' brief</a></p><h1>' + esc(full) + ': AI and work to 2035</h1><p class="br-meta">Executive summary · ' + Nx(c.jobs) + ' jobs located in the county (BLS QCEW 2025) · 2026 edition, data as of December 2026</p><p class="br-lead">' + lead + '</p><div class="br-kpis">' + k + '</div></div></section>' +
     '<section class="br-sec"><div class="wrap"><div class="br-two">' + ch + '<div><h2>What stands out</h2><ul class="br-points">' + pts2.map(function (x, i) { return '<li' + (i >= 3 ? ' class="br-hide-print"' : '') + '>' + x + '</li>'; }).join('') + '</ul></div></div></div></section>' +
     '<section class="br-sec"><div class="wrap"><h2>' + esc(nm) + ' industries</h2><p class="intro">Each industry uses ' + esc(s.nm) + '\'s mix of occupations for that industry, so the jobs inside an industry mirror the state; what differs is the county\'s mix of industries. Industries where new jobs per job lost is below 1 cannot absorb their own displaced workers.</p>' + '<div class="br-scr">' + industryTable(ind, { max: 12 }) + '</div><div class="br-prt">' + industryTable(ind, { max: 8 }) + '</div>' + '</div></section>' +
     workSections(c.work, nm, occs, true) +

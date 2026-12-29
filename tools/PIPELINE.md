@@ -16,7 +16,8 @@ file in `data/`, built offline by the scripts below.
 
 ## 0. Setup (once per machine)
 
-Python 3 with pandas, numpy and openpyxl. Set where the inputs are (see `tools/w2100_paths.py`):
+Python 3 with pandas, numpy and openpyxl. On Windows also set `PYTHONUTF8=1` for the run: the scripts open files
+without naming an encoding. Set where the inputs are (see `tools/w2100_paths.py`):
 
 | Variable | Points to | Angelo's PC |
 |---|---|---|
@@ -84,7 +85,11 @@ Layer 3  Pages and scripts (HTML + assets/*.js, with ?v= cache versions)
 Text that carries dates or source versions and is edited by hand:
 - work-2035.html: header "Data as of", `#updates` change log, `#sources` list, agentic AI caveat.
 - assets/profile.js: "Data as of" and closing note; make_shell.py: profile change log (copied to profile.html).
-- assets/brief.js: "Data as of" and four "QCEW 2025" labels (`grep -n "QCEW 2025" assets/brief.js`).
+- assets/brief.js: "Data as of", and the QCEW period in four places: the "Jobs" column of the industry table and of the
+  occupation-group table, the county occupations note and the Method note. The two "BLS QCEW 2025" labels in the page
+  headers describe the headline job counts, which come from the state workbooks: change them only at a yearly run.
+- assets/profile.js (edit tools/profiles/profile.js): the QCEW period in the Local industries table header and note.
+- license.html: the QCEW line, same text as in work-2035.html `#sources`.
 - index.html FAQ (update schedule); privacy.html (only if forms change); sitemap.xml (new pages).
 
 ## 3. Update calendar
@@ -118,17 +123,23 @@ September and December) reads this file and tools/sources.csv, checks every sour
 2. Profiles: copy `data/profiles/*.json` to a work dir, then
    `python3 tools/profiles/add_industries.py <qcew.csv.gz> <State/matrix.xlsx> <any state workbook> <work dir>`
 3. `python3 tools/profiles/hide_institutions.py <site root>` (only matters while HIDE lists anyone; currently none).
-4. `python3 tools/profiles/make_shell.py <site root> <work dir>`.
+4. First compare `tools/profiles/profile.js` and `profile.css` with the copies in `assets/`: make_shell.py copies the tools/
+   versions over the live ones. If they differ, copy the newer one (normally `assets/`) into `tools/profiles/`. Make the step 7
+   and 8 edits to profile.js and make_shell.py, then run `python3 tools/profiles/make_shell.py <site root> <work dir>`.
 5. Briefs: `python3 tools/briefs/build_briefs.py <Independent_version> US_Work_2035_Mobility.xlsx <qcew.csv.gz> staffing.json <State/matrix.xlsx> data/briefs data/profiles`
-   (staffing.json comes from `build_staffing.py`, yearly; rebuild it with step 7 of the yearly run if missing.)
+   (staffing.json comes from `build_staffing.py`, yearly; it is not kept in Drive or in the repo, so rebuild it with step 7 of the yearly run.)
 6. Bridges (they read data/briefs): `python3 tools/bridges/build_bridges.py <Independent_version> <State/matrix.xlsx> data/briefs data/bridges <ONET31_ratings_IM_LV.csv> <State/US_ETPL_programs_TPR.csv> <census.xlsx>`
    (the last two re-match short-term training by the providers' own occupation codes; see the script's header)
-7. Labels and log: "Data as of" (work-2035.html, assets/profile.js, assets/brief.js); the QCEW labels in assets/brief.js
-   and work-2035.html#sources (e.g. "QCEW 2025Q3-2026Q2"); one dated line in work-2035.html#updates and in make_shell.py.
-8. Bump `?v=` on every changed script on every page that loads it, and `V` in assets/brief.js.
-9. CHECKS (section 6), commit, push.
-10. tools/sources.csv (S01) and the tracker; `python3 tools/check_inputs.py --update` after adding the new QCEW file
-    to tools/inputs_manifest.csv in place of the old one.
+7. Labels and log: "Data as of" (work-2035.html, tools/profiles/profile.js, make_shell.py, assets/brief.js); the QCEW period
+   (e.g. "2025Q3–2026Q2") in the places listed at the end of section 2, not in the headline labels of the briefs; one dated
+   line in work-2035.html#updates and in make_shell.py.
+8. Bump `?v=` on every changed script on every page that loads it (for profile.html, in make_shell.py), and `V` in
+   assets/brief.js and tools/profiles/profile.js.
+9. Save the new county file in Drive (`Occupational analysis/State/`). In tools/inputs_manifest.csv put it in place of the
+   previous quarter's file (used by add_industries and build_briefs), but keep the row of the annual file the state workbooks
+   were built from (QCEW_2025, used by nat_county) until the next yearly run. Then `python3 tools/check_inputs.py --update`.
+10. tools/sources.csv (S01) and the tracker.
+11. CHECKS (section 6), commit, push.
 
 ## 5. YEARLY run (new projections, wages, O*NET, IPEDS)
 
@@ -164,7 +175,9 @@ September and December) reads this file and tools/sources.csv, checks every sour
 - Unchanged inputs give unchanged outputs: rebuild into a scratch folder and `diff -r` against data/ before swapping.
 - Maryland on brief.html?st=MD (current inputs, checked Nov 25, 2026): about 164,000 in shrinking occupations (6.3%),
   net +63,900 (+2.4%), slow recovery -38,100; 447,000 jobs' worth of work AI takes over (17.0%). Update after a yearly run.
-- Institution count (5,668 now) agrees on profile.html and work-2035.html; program count (1,432) on index.html.
+- Institution count (5,668 now) agrees on profile.html and work-2035.html; program count (1,430 now) in data/skills/index.json.
+- Quarterly run: compare Local industries in data/profiles with the version before. In small areas a large change usually comes
+  from cells BLS newly withheld or published, not from jobs (Dec 2026: 34 of the 36 changes over 20%).
 - Pages: work-2035 (every tab), profile (one college; search), brief (a state and a county), bridges (search; Work 2035
   tab), skills (one program); phone width; no console errors; print preview of a brief.
 - Links: Institutions -> profiles; States -> briefs; brief occupations -> bridges; Largest programs -> skills.
